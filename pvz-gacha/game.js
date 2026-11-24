@@ -89,18 +89,18 @@
       type: "function",
       rarity: "rare",
       art: "assets/sprites/marigold.webp",
-      subtitle: "立即 +2 次抽卡",
+      subtitle: "刷新本次三张补给",
       effect:
-        "立即获得 <strong>2 次额外抽卡</strong>，随后消耗。",
+        "刷新当前<strong>全部三张补给卡</strong>，本次抽卡次数不变，随后消耗。",
     },
     silvermarigold: {
       name: "银盏花",
       type: "function",
       rarity: "common",
       art: "assets/sprites/marigold.webp",
-      subtitle: "立即 +1 次抽卡",
+      subtitle: "刷新本次三张补给",
       effect:
-        "立即获得 <strong>1 次额外抽卡</strong>，随后消耗。",
+        "刷新当前<strong>全部三张补给卡</strong>，本次抽卡次数不变，随后消耗。",
     },
     fertilizer: {
       name: "花肥",
@@ -1536,7 +1536,6 @@
       picksRemaining: 1,
       totalDraws: 1,
       offers: [],
-      extraDraws: 0,
     };
     drawNotes = [];
     setHudVisible(false);
@@ -1602,7 +1601,16 @@
       finishDraftChoices();
       return;
     }
-    draft.offers = rollOffers();
+    const previousOffers = [...draft.offers];
+    let nextOffers = rollOffers();
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      const sameOffers =
+        previousOffers.length === nextOffers.length &&
+        previousOffers.every((id) => nextOffers.includes(id));
+      if (!sameOffers) break;
+      nextOffers = rollOffers();
+    }
+    draft.offers = nextOffers;
     dom.offerGrid.replaceChildren();
     for (const id of draft.offers) {
       const definition = CARD_DEFS[id];
@@ -1651,7 +1659,7 @@
   function chooseOffer(id) {
     if (!draft || draft.picksRemaining <= 0 || state !== "draft") return;
     const definition = CARD_DEFS[id];
-    let extraDraws = 0;
+    let refreshed = false;
 
     if (definition.type === "battle") {
       backpack.push(createCard(id));
@@ -1659,22 +1667,25 @@
       showToast(`「${definition.name}」已放入背包`, 1100);
     } else {
       const result = applyOneShotCard(id);
-      extraDraws = result.extraDraws || 0;
+      refreshed = Boolean(result.refresh);
       drawNotes.push(result.message);
-      showBonus(result.message);
+      if (refreshed) showToast(result.message, 1350, "craft");
+      else showBonus(result.message);
     }
     tone(660, 0.07, "triangle", 0.025, 100);
-    completePick(extraDraws);
+    if (refreshed) {
+      renderOfferRound();
+      return;
+    }
+    completePick();
   }
 
   function applyOneShotCard(id) {
     if (id === "goldmarigold") {
-      draft.extraDraws += 2;
-      return { extraDraws: 2, message: "抽卡次数 +2" };
+      return { refresh: true, message: "金盏花刷新了三张补给" };
     }
     if (id === "silvermarigold") {
-      draft.extraDraws += 1;
-      return { extraDraws: 1, message: "抽卡次数 +1" };
+      return { refresh: true, message: "银盏花刷新了三张补给" };
     }
     if (id === "fertilizer") {
       permanent.slots += 1;
@@ -1700,11 +1711,9 @@
     return { message: "效果已生效" };
   }
 
-  function completePick(extraDraws = 0) {
+  function completePick() {
     if (!draft) return;
     draft.picksRemaining = Math.max(0, draft.picksRemaining - 1);
-    draft.picksRemaining += extraDraws;
-    draft.totalDraws += extraDraws;
     draft.offers = [];
     updateDraftLabels();
     if (draft.picksRemaining > 0) {
