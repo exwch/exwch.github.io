@@ -1,0 +1,8 @@
+{
+  "url": "assets/sprites/zombie-walk.webp",
+  "frames": 29,
+  "columns": 8,
+  "frameWidth": 76,
+  "frameHeight": 124,
+  "fps": 12
+}

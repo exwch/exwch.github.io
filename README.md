@@ -1,6 +1,6 @@
 # 网页游戏合集 · Web Game Collection
 
-学生用 HTML + Canvas 写的网页小游戏合集。全部是纯前端、零依赖，打开网页就能玩。
+学生用 HTML 与 Canvas 写的网页小游戏合集。全部是纯前端、零依赖，打开网页就能玩。
 
 线上地址：<https://exwch.github.io/>
 
@@ -11,6 +11,7 @@
 | 双人冒险 · Super Duo Bros | `mario/` | 同屏双人横版闯关：冲刺加速跑、最多 5 秒飞行、大跳小跳、每人一个专属技能，两人都碰到旗杆才过关 |
 | 货车贪吃蛇 · Truck Snake | `truck-snake/` | 开一辆不会掉头的长头卡车撞摩托，每撞毁一辆多挂一节车厢，连击越高氮气越快，车越长转弯半径越大 |
 | 怒鸟战术 · Angry Tactics | `angry-tactics/` | 卡牌回合 + 愤怒的小鸟弹射物理：出牌、拖拽瞄准、松手发射，飞行中点一下触发小鸟技能 |
+| 植物大战僵尸：肉鸽版 · PVZ Roguelike | `pvz-gacha/` | 每轮坚守 35 秒，轮间三选一构筑卡组；战斗卡进入背包，支持三合一升级、机枪献祭与金模仿者复制 |
 | 恶魔轮盘 · Demon Roulette | `demon-roulette/` | 经典俄罗斯转盘赌枪：轮流扣扳机、空包打自己保留回合；每回合可加弹或卸弹，限次重摇轮盘窥探枪口那一格 |
 
 ## 本地运行
@@ -29,7 +30,7 @@ python -m http.server 8000
 
 ```
 exwch.github.io/
-├─ index.html              合集首页（四张游戏卡片）
+├─ index.html              合集首页（五张游戏卡片）
 ├─ mario/                  双人冒险（马里奥）
 │  ├─ index.html
 │  ├─ styles.css
@@ -43,6 +44,10 @@ exwch.github.io/
    ├─ css/style.css
    ├─ js/                  physics.js / data.js / game.js
    └─ README.md
+├─ pvz-gacha/              植物大战僵尸：肉鸽版
+│  ├─ index.html
+│  ├─ styles.css / game.js
+│  └─ assets/
 └─ demon-roulette/
    └─ index.html           单文件游戏（轮盘 + 恶魔 AI + 双人同屏）
 ```
