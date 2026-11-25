@@ -89,26 +89,27 @@
       type: "function",
       rarity: "rare",
       art: "assets/sprites/marigold.webp",
-      subtitle: "刷新本次三张补给",
+      subtitle: "刷新三张补给 ×2",
       effect:
-        "刷新当前<strong>全部三张补给卡</strong>，本次抽卡次数不变，随后消耗。",
+        "将当前<strong>三张补给卡连续刷新两次</strong>，本次抽卡次数不变，随后消耗。",
     },
     silvermarigold: {
       name: "银盏花",
       type: "function",
       rarity: "common",
       art: "assets/sprites/marigold.webp",
-      subtitle: "刷新本次三张补给",
+      subtitle: "刷新三张补给 ×1",
       effect:
-        "刷新当前<strong>全部三张补给卡</strong>，本次抽卡次数不变，随后消耗。",
+        "将当前<strong>三张补给卡刷新一次</strong>，本次抽卡次数不变，随后消耗。",
     },
     fertilizer: {
       name: "花肥",
       type: "function",
       rarity: "uncommon",
       art: "assets/sprites/fertilizer.svg",
-      subtitle: "卡槽容量 +1",
-      effect: "增加 <strong>1 个战斗卡槽</strong>，让卡组容纳更多组合。",
+      subtitle: "获得 1 袋花肥",
+      effect:
+        "获得 <strong>1 袋花肥</strong>。战备阶段扩容消耗依次为 1、2、3、4 袋。",
     },
     wallnut: {
       name: "坚果",
@@ -120,11 +121,21 @@
     },
     sunflower: {
       name: "太阳花",
-      type: "stat",
+      type: "battle",
       rarity: "common",
       art: "assets/sprites/sunflower.webp",
-      subtitle: "持续回血",
-      effect: "每秒额外回复 <strong>0.7 点生命</strong>，重复获得可叠加。",
+      subtitle: "每两回合 +1 抽",
+      effect:
+        "上阵后每两轮提供 <strong>1 次额外抽卡</strong>。三张太阳花可合成双子向日葵。",
+    },
+    twinsunflower: {
+      name: "双子向日葵",
+      type: "battle",
+      rarity: "rare",
+      art: "assets/sprites/twinsunflower.webp",
+      subtitle: "每回合 +1 抽",
+      effect:
+        "上阵后<strong>每轮提供 1 次额外抽卡</strong>，重复获得可叠加。",
     },
     cherrybomb: {
       name: "樱桃炸弹",
@@ -184,7 +195,10 @@
   let cardUid = 1;
   let deck = [];
   let backpack = [];
+  let fertilizerBags = 0;
   let permanent = { maxHp: 0, regen: 0, damageMult: 0, slots: 0 };
+  let level = 1;
+  let xp = 0;
   let stats = null;
   let player = null;
   let camera = { x: MAP.width / 2 - VIEW.width / 2, y: MAP.height / 2 - VIEW.height / 2 };
@@ -220,6 +234,10 @@
       "hud",
       "healthText",
       "healthFill",
+      "levelText",
+      "xpText",
+      "xpFill",
+      "luckText",
       "powerText",
       "regenText",
       "slotText",
@@ -589,6 +607,20 @@
     return `${String(Math.floor(safe / 60)).padStart(2, "0")}:${String(safe % 60).padStart(2, "0")}`;
   }
 
+  function xpNeededForLevel(currentLevel) {
+    return 25 + (currentLevel - 1) * 20;
+  }
+
+  function luckTier() {
+    return Math.floor(level / 5);
+  }
+
+  function rarityWeight(rarity) {
+    const base = RARITIES[rarity].weight;
+    if (rarity === "common") return base;
+    return base * (1 + luckTier() * 0.18);
+  }
+
   function setDeckVisible(visible) {
     if (visible) show(dom.deckPanel);
     else hide(dom.deckPanel);
@@ -761,6 +793,11 @@
     dom.healthFill.style.width = `${hpRatio * 100}%`;
     dom.healthFill.classList.toggle("is-low", hpRatio <= 0.3);
     dom.healthText.textContent = `${Math.ceil(player.hp)} / ${player.maxHp}`;
+    const neededXp = xpNeededForLevel(level);
+    dom.levelText.textContent = `LV.${level}`;
+    dom.xpText.textContent = `${xp} / ${neededXp}`;
+    dom.xpFill.style.width = `${clamp(xp / neededXp, 0, 1) * 100}%`;
+    dom.luckText.textContent = `出货加成 +${Math.round(luckTier() * 18)}%`;
     dom.powerText.textContent = `伤害 ×${stats.damageMult.toFixed(2)}`;
     dom.regenText.textContent = `回血 +${stats.regen.toFixed(2)}/s`;
     dom.slotText.textContent = `卡槽 ${deck.length} / ${stats.slots}`;
@@ -794,6 +831,9 @@
     draft = null;
     deck = [createCard("peashooter")];
     backpack = [];
+    fertilizerBags = 0;
+    level = 1;
+    xp = 0;
     permanent = { maxHp: 0, regen: 0, damageMult: 0, slots: 0 };
     player = makePlayer();
     stats = calculateStats();
@@ -843,6 +883,9 @@
     pointer.active = false;
     deck = [createCard("peashooter")];
     backpack = [];
+    fertilizerBags = 0;
+    level = 1;
+    xp = 0;
     permanent = { maxHp: 0, regen: 0, damageMult: 0, slots: 0 };
     player = makePlayer();
     player.hp = player.maxHp;
@@ -1407,8 +1450,34 @@
     if (zombie.hp <= 0) {
       zombie.dead = true;
       totalKills += 1;
+      grantExperience(zombie.type === "football" ? 4 : 1);
       spawnDeathBurst(zombie);
       tone(95, 0.06, "sawtooth", 0.009, -30);
+    }
+  }
+
+  function grantExperience(amount) {
+    xp += amount;
+    let leveled = false;
+    while (xp >= xpNeededForLevel(level)) {
+      xp -= xpNeededForLevel(level);
+      level += 1;
+      permanent.maxHp += 25;
+      recalculateDeck();
+      player.hp = Math.min(player.maxHp, player.hp + 25);
+      leveled = true;
+    }
+    if (leveled) {
+      const lucky = level % 5 === 0;
+      showToast(
+        lucky
+          ? `等级提升 LV.${level} · 生命上限 +25 · 出货率提高`
+          : `等级提升 LV.${level} · 生命上限 +25`,
+        1700,
+        "bonus",
+      );
+      tone(720, 0.11, "triangle", 0.03, 180);
+      window.setTimeout(() => tone(920, 0.13, "sine", 0.025, 90), 90);
     }
   }
 
@@ -1523,6 +1592,19 @@
     camera.y = MAP.height / 2 - VIEW.height / 2 + Math.cos(realTime * 0.13) * 9;
   }
 
+  function activeCardEffectCount(id) {
+    let count = 0;
+    deck.forEach((_, index) => {
+      if (effectiveCardId(deck, index) === id) count += 1;
+    });
+    return count;
+  }
+
+  function roundDrawBonus(completedRound) {
+    const sunflowerBonus = completedRound % 2 === 0 ? activeCardEffectCount("sunflower") : 0;
+    return sunflowerBonus + activeCardEffectCount("twinsunflower");
+  }
+
   function startDraft(completedRound) {
     state = "draft";
     pointer.active = false;
@@ -1531,13 +1613,17 @@
     shake = 0;
     player.starTimer = 0.1;
     recalculateDeck();
+    const bonusDraws = roundDrawBonus(completedRound);
     draft = {
       completedRound,
-      picksRemaining: 1,
-      totalDraws: 1,
+      picksRemaining: 1 + bonusDraws,
+      totalDraws: 1 + bonusDraws,
       offers: [],
     };
     drawNotes = [];
+    if (bonusDraws > 0) {
+      drawNotes.push(`向日葵提供额外抽卡 +${bonusDraws}`);
+    }
     setHudVisible(false);
     setDeckVisible(false);
     hide(dom.prepScreen);
@@ -1546,7 +1632,9 @@
     dom.draftTitle.textContent = "三选一，准备下一轮";
     dom.toPrepButton.classList.add("is-hidden");
     dom.skipDrawButton.classList.remove("is-hidden");
-    dom.draftResultText.textContent = `第 ${completedRound} 轮完成 · 已击败 ${totalKills} 只僵尸`;
+    dom.draftResultText.textContent = `第 ${completedRound} 轮完成 · 已击败 ${totalKills} 只僵尸${
+      bonusDraws > 0 ? ` · 向日葵 +${bonusDraws} 抽` : ""
+    }`;
     renderOfferRound();
     tone(510, 0.08, "triangle", 0.025, 90);
     window.setTimeout(() => tone(680, 0.11, "sine", 0.025, 80), 80);
@@ -1575,7 +1663,7 @@
     );
     const rarity = weightedPick(
       availableRarities,
-      (candidate) => RARITIES[candidate].weight,
+      (candidate) => rarityWeight(candidate),
     );
     return pick(pool.filter((id) => CARD_DEFS[id].rarity === rarity));
   }
@@ -1668,40 +1756,35 @@
     } else {
       const result = applyOneShotCard(id);
       refreshed = Boolean(result.refresh);
+      const refreshCount = result.refreshCount || 1;
       drawNotes.push(result.message);
-      if (refreshed) showToast(result.message, 1350, "craft");
+      if (refreshed) {
+        for (let index = 0; index < refreshCount; index += 1) renderOfferRound();
+        showToast(result.message, 1350, "craft");
+      }
       else showBonus(result.message);
     }
     tone(660, 0.07, "triangle", 0.025, 100);
-    if (refreshed) {
-      renderOfferRound();
-      return;
-    }
+    if (refreshed) return;
     completePick();
   }
 
   function applyOneShotCard(id) {
     if (id === "goldmarigold") {
-      return { refresh: true, message: "金盏花刷新了三张补给" };
+      return { refresh: true, refreshCount: 2, message: "金盏花将三张补给刷新了两次" };
     }
     if (id === "silvermarigold") {
-      return { refresh: true, message: "银盏花刷新了三张补给" };
+      return { refresh: true, refreshCount: 1, message: "银盏花刷新了三张补给" };
     }
     if (id === "fertilizer") {
-      permanent.slots += 1;
-      recalculateDeck();
-      return { message: "卡槽容量 +1" };
+      fertilizerBags += 1;
+      return { message: "花肥袋 +1" };
     }
     if (id === "wallnut") {
       permanent.maxHp += 25;
       recalculateDeck();
       player.hp = Math.min(player.maxHp, player.hp + 25);
       return { message: "生命上限 +25" };
-    }
-    if (id === "sunflower") {
-      permanent.regen += 0.7;
-      recalculateDeck();
-      return { message: "回血 +0.7/s" };
     }
     if (id === "cherrybomb") {
       permanent.damageMult += 0.25;
@@ -1753,7 +1836,7 @@
 
   function renderPreparation() {
     if (!stats || !dom.prepSlots) return;
-    dom.prepStats.textContent = `伤害 ×${stats.damageMult.toFixed(2)} · 回血 +${stats.regen.toFixed(2)}/s · 卡槽 ${stats.slots}`;
+    dom.prepStats.textContent = `伤害 ×${stats.damageMult.toFixed(2)} · 卡槽 ${stats.slots} · 花肥袋 ${fertilizerBags}`;
     dom.prepSlotCount.textContent = `${deck.length} / ${stats.slots}`;
     dom.backpackCount.textContent = `${backpack.length} 张`;
     dom.prepHint.textContent =
@@ -1900,6 +1983,7 @@
     const recipes = [
       { from: "peashooter", to: "repeater", label: "双发射手" },
       { from: "repeater", to: "gatling", label: "机枪射手" },
+      { from: "sunflower", to: "twinsunflower", label: "双子向日葵" },
       { from: "imitater", to: "goldimitater", label: "金模仿者" },
     ];
     dom.recipeList.replaceChildren();
@@ -1946,6 +2030,8 @@
     const gatlingCount = countOwnedCard("gatling");
     const goldCount = countOwnedCard("goldimitater");
     const copyableCount = deck.filter((card) => card.id !== "goldimitater").length;
+    const expansionCost = Math.max(1, stats.slots - 4);
+    const canExpand = stats.slots < 9 && fertilizerBags >= expansionCost;
 
     const sacrifice = document.createElement("button");
     sacrifice.type = "button";
@@ -1967,7 +2053,26 @@
     useGold.innerHTML = `<span>使用金模仿者</span><strong>复制全部上阵卡</strong><small>当前 ${goldCount} 张 · 随后消耗</small>`;
     useGold.disabled = goldCount < 1 || copyableCount === 0;
     useGold.addEventListener("click", useGoldImitater);
-    dom.specialActions.append(sacrifice, useGold);
+
+    const expand = document.createElement("button");
+    expand.type = "button";
+    expand.className = "special-button fertilizer";
+    expand.innerHTML =
+      stats.slots >= 9
+        ? `<span>花肥扩容</span><strong>卡槽已满</strong><small>9 / 9 槽</small>`
+        : `<span>花肥扩容</span><strong>卡槽 +1 · 消耗 ${expansionCost} 袋</strong><small>现有 ${fertilizerBags} 袋</small>`;
+    expand.disabled = !canExpand;
+    expand.addEventListener("click", () => {
+      if (stats.slots >= 9) return;
+      const cost = Math.max(1, stats.slots - 4);
+      if (fertilizerBags < cost) return;
+      fertilizerBags -= cost;
+      permanent.slots += 1;
+      recalculateDeck({ preserveRatio: true });
+      showBonus("卡槽 +1");
+      tone(520, 0.08, "triangle", 0.025, 120);
+    });
+    dom.specialActions.append(sacrifice, useGold, expand);
   }
 
   function useGoldImitater() {
@@ -2529,8 +2634,13 @@
           round,
           hp: player?.hp,
           maxHp: player?.maxHp,
+          level,
+          xp,
+          xpNeeded: xpNeededForLevel(level),
+          luckBonus: Math.round(luckTier() * 18),
           deck: deck.map((card) => card.id),
           backpack: backpack.map((card) => card.id),
+          fertilizerBags,
           permanent: { ...permanent },
           stats,
           zombies: zombies.length,
@@ -2570,6 +2680,14 @@
         backpack = ids.filter((id) => CARD_DEFS[id]).map((id) => createCard(id));
         updateDeckUI();
         if (state === "prep") renderPreparation();
+      },
+      grantXp(amount) {
+        grantExperience(Math.max(0, Math.floor(Number(amount) || 0)));
+      },
+      addFertilizerBags(amount) {
+        fertilizerBags += Math.max(0, Math.floor(Number(amount) || 0));
+        if (state === "prep") renderPreparation();
+        updateHud();
       },
       openDraft(completedRound = round) {
         if (state !== "playing") return;
