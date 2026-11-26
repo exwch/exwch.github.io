@@ -93,13 +93,11 @@ button:focus-visible {
   background:
     linear-gradient(180deg, rgba(9, 28, 16, 0.23), transparent 15%, transparent 79%, rgba(5, 20, 12, 0.3)),
     radial-gradient(circle at 50% 46%, transparent 48%, rgba(6, 24, 13, 0.24) 100%);
-  mix-blend-mode: multiply;
 }
 
 .sun-wash {
   z-index: 3;
   background: linear-gradient(115deg, rgba(255, 248, 188, 0.08), transparent 40%);
-  mix-blend-mode: screen;
 }
 
 .hit-vignette {
@@ -140,7 +138,6 @@ button:focus-visible {
   box-shadow:
     0 8px 24px rgba(8, 20, 10, 0.3),
     inset 0 1px 0 rgba(255, 255, 255, 0.13);
-  backdrop-filter: blur(8px);
 }
 
 .player-avatar {
@@ -277,7 +274,6 @@ button:focus-visible {
   color: rgba(255, 250, 221, 0.92);
   font-size: clamp(9px, 0.76vw, 12px);
   white-space: nowrap;
-  backdrop-filter: blur(6px);
 }
 
 .stat-chip i {
@@ -297,7 +293,6 @@ button:focus-visible {
   border-radius: 16px;
   background: rgba(18, 42, 24, 0.78);
   box-shadow: 0 8px 24px rgba(8, 20, 10, 0.25);
-  backdrop-filter: blur(8px);
 }
 
 .round-kicker,
@@ -376,7 +371,6 @@ button:focus-visible {
   font-weight: 900;
   cursor: pointer;
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.23);
-  backdrop-filter: blur(8px);
   transition:
     transform 130ms ease,
     background 130ms ease;
@@ -459,7 +453,6 @@ button:focus-visible {
   transition:
     opacity 200ms ease,
     transform 200ms ease;
-  backdrop-filter: blur(8px);
 }
 
 .toast.show {
@@ -499,7 +492,6 @@ button:focus-visible {
     0 13px 34px rgba(4, 18, 9, 0.38),
     inset 0 1px 0 rgba(255, 255, 255, 0.1);
   transform: translateX(-50%);
-  backdrop-filter: blur(10px);
 }
 
 .deck-heading {

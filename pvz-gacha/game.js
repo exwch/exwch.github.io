@@ -182,9 +182,12 @@
   let canvas;
   let ctx;
   let lawnCanvas;
+  let lawnSunlightGradient = null;
+  let vignetteGradient = null;
   let dpr = 1;
   let cssWidth = 1280;
   let cssHeight = 720;
+  let hudAccumulator = 0;
   let lastTime = performance.now();
   let realTime = 0;
   let state = "title";
@@ -199,6 +202,7 @@
   let permanent = { maxHp: 0, regen: 0, damageMult: 0, slots: 0 };
   let level = 1;
   let xp = 0;
+  let pendingXp = 0;
   let stats = null;
   let player = null;
   let camera = { x: MAP.width / 2 - VIEW.width / 2, y: MAP.height / 2 - VIEW.height / 2 };
@@ -302,7 +306,7 @@
     ];
     for (const id of ids) dom[id] = $(id);
     canvas = dom["game-canvas"];
-    ctx = canvas.getContext("2d");
+    ctx = canvas.getContext("2d", { alpha: false, desynchronized: true });
   }
 
   function loadImage(source) {
@@ -325,9 +329,11 @@
 
   function resizeCanvas() {
     const rect = dom.stage.getBoundingClientRect();
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
     cssWidth = rect.width || VIEW.width;
     cssHeight = rect.height || VIEW.height;
+    const maxPixels = 1280 * 720;
+    const budgetRatio = Math.sqrt(maxPixels / Math.max(1, cssWidth * cssHeight));
+    dpr = clamp(Math.min(window.devicePixelRatio || 1, 1.5, budgetRatio), 0.35, 1.5);
     canvas.width = Math.round(cssWidth * dpr);
     canvas.height = Math.round(cssHeight * dpr);
     ctx.imageSmoothingEnabled = true;
@@ -795,7 +801,7 @@
     dom.healthText.textContent = `${Math.ceil(player.hp)} / ${player.maxHp}`;
     const neededXp = xpNeededForLevel(level);
     dom.levelText.textContent = `LV.${level}`;
-    dom.xpText.textContent = `${xp} / ${neededXp}`;
+    dom.xpText.textContent = `${xp} / ${neededXp}${pendingXp > 0 ? ` (+${pendingXp})` : ""}`;
     dom.xpFill.style.width = `${clamp(xp / neededXp, 0, 1) * 100}%`;
     dom.luckText.textContent = `出货加成 +${Math.round(luckTier() * 18)}%`;
     dom.powerText.textContent = `伤害 ×${stats.damageMult.toFixed(2)}`;
@@ -827,6 +833,7 @@
     state = "title";
     elapsed = 0;
     roundElapsed = 0;
+    hudAccumulator = 0;
     round = 1;
     draft = null;
     deck = [createCard("peashooter")];
@@ -834,6 +841,7 @@
     fertilizerBags = 0;
     level = 1;
     xp = 0;
+    pendingXp = 0;
     permanent = { maxHp: 0, regen: 0, damageMult: 0, slots: 0 };
     player = makePlayer();
     stats = calculateStats();
@@ -869,6 +877,7 @@
     state = "playing";
     elapsed = 0;
     roundElapsed = 0;
+    hudAccumulator = 0;
     round = 1;
     totalKills = 0;
     totalDamage = 0;
@@ -886,6 +895,7 @@
     fertilizerBags = 0;
     level = 1;
     xp = 0;
+    pendingXp = 0;
     permanent = { maxHp: 0, regen: 0, damageMult: 0, slots: 0 };
     player = makePlayer();
     player.hp = player.maxHp;
@@ -1024,7 +1034,7 @@
   }
 
   function spawnParticle(options) {
-    if (particles.length > 750) particles.shift();
+    if (particles.length > 450) particles.shift();
     particles.push({
       x: options.x,
       y: options.y,
@@ -1090,6 +1100,7 @@
   }
 
   function fireStarVolley() {
+    if (bullets.length > 520) return;
     player.starAngle += 0.055;
     const baseDamage = 10.5 * stats.damageMult;
     for (let i = 0; i < 5; i += 1) {
@@ -1122,6 +1133,7 @@
   }
 
   function firePeaVolley(plant, target) {
+    if (bullets.length > 520) return;
     const angle = Math.atan2(target.y - plant.y, target.x - plant.x);
     const flame = stats.flame;
     const kind = flame ? "fire" : "pea";
@@ -1300,7 +1312,7 @@
   }
 
   function spawnZombie(x, y, type = "normal") {
-    if (zombies.length >= 155) return null;
+    if (zombies.length >= 120) return null;
     const isFootball = type === "football";
     const roundMultiplier = 1.1 ** (round - 1);
     const maxHp = (isFootball ? 170 : 38) * roundMultiplier;
@@ -1450,7 +1462,7 @@
     if (zombie.hp <= 0) {
       zombie.dead = true;
       totalKills += 1;
-      grantExperience(zombie.type === "football" ? 4 : 1);
+      pendingXp += zombie.type === "football" ? 4 : 1;
       spawnDeathBurst(zombie);
       tone(95, 0.06, "sawtooth", 0.009, -30);
     }
@@ -1479,6 +1491,13 @@
       tone(720, 0.11, "triangle", 0.03, 180);
       window.setTimeout(() => tone(920, 0.13, "sine", 0.025, 90), 90);
     }
+  }
+
+  function settleRoundExperience() {
+    const gained = pendingXp;
+    pendingXp = 0;
+    if (gained > 0) grantExperience(gained);
+    return gained;
   }
 
   function updateBullets(dt) {
@@ -1580,7 +1599,11 @@
     updateParticles(dt);
     updateCamera(dt);
     shake = Math.max(0, shake - dt * 42);
-    updateHud();
+    hudAccumulator += dt;
+    if (hudAccumulator >= 0.1) {
+      hudAccumulator = 0;
+      updateHud();
+    }
     if (player.hp <= 0 && state === "playing") endRun();
   }
 
@@ -1612,6 +1635,7 @@
     bullets = [];
     shake = 0;
     player.starTimer = 0.1;
+    const gainedXp = settleRoundExperience();
     recalculateDeck();
     const bonusDraws = roundDrawBonus(completedRound);
     draft = {
@@ -1621,6 +1645,7 @@
       offers: [],
     };
     drawNotes = [];
+    if (gainedXp > 0) drawNotes.push(`本轮经验 +${gainedXp}`);
     if (bonusDraws > 0) {
       drawNotes.push(`向日葵提供额外抽卡 +${bonusDraws}`);
     }
@@ -1632,7 +1657,7 @@
     dom.draftTitle.textContent = "三选一，准备下一轮";
     dom.toPrepButton.classList.add("is-hidden");
     dom.skipDrawButton.classList.remove("is-hidden");
-    dom.draftResultText.textContent = `第 ${completedRound} 轮完成 · 已击败 ${totalKills} 只僵尸${
+    dom.draftResultText.textContent = `第 ${completedRound} 轮完成 · 获得 ${gainedXp} 经验${
       bonusDraws > 0 ? ` · 向日葵 +${bonusDraws} 抽` : ""
     }`;
     renderOfferRound();
@@ -2145,11 +2170,13 @@
       VIEW.height,
     );
 
-    const sunlight = ctx.createLinearGradient(0, 0, VIEW.width, VIEW.height);
-    sunlight.addColorStop(0, "rgba(255, 250, 169, 0.09)");
-    sunlight.addColorStop(0.42, "rgba(255, 249, 167, 0.018)");
-    sunlight.addColorStop(1, "rgba(88, 164, 64, 0.035)");
-    ctx.fillStyle = sunlight;
+    if (!lawnSunlightGradient) {
+      lawnSunlightGradient = ctx.createLinearGradient(0, 0, VIEW.width, VIEW.height);
+      lawnSunlightGradient.addColorStop(0, "rgba(255, 250, 169, 0.09)");
+      lawnSunlightGradient.addColorStop(0.42, "rgba(255, 249, 167, 0.018)");
+      lawnSunlightGradient.addColorStop(1, "rgba(88, 164, 64, 0.035)");
+    }
+    ctx.fillStyle = lawnSunlightGradient;
     ctx.fillRect(0, 0, VIEW.width, VIEW.height);
 
     ctx.save();
@@ -2188,12 +2215,15 @@
     }
 
     if (plant.firePulse > 0) {
-      const glow = ctx.createRadialGradient(plant.x, plant.y - 6, 0, plant.x, plant.y - 6, 19);
-      glow.addColorStop(0, stats.flame ? "rgba(255, 207, 84, 0.85)" : "rgba(212, 255, 110, 0.8)");
-      glow.addColorStop(1, "rgba(255, 255, 255, 0)");
-      ctx.fillStyle = glow;
+      ctx.fillStyle = stats.flame
+        ? "rgba(255, 177, 62, 0.18)"
+        : "rgba(185, 255, 90, 0.16)";
       ctx.beginPath();
       ctx.arc(plant.x, plant.y - 6, 19, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = stats.flame ? "#ffc052" : "#d5ff77";
+      ctx.beginPath();
+      ctx.arc(plant.x, plant.y - 6, 4, 0, TAU);
       ctx.fill();
     }
   }
@@ -2216,10 +2246,7 @@
     ctx.stroke();
     ctx.setLineDash([]);
 
-    const aura = ctx.createRadialGradient(0, 0, 3, 0, 0, 58);
-    aura.addColorStop(0, "rgba(255, 242, 128, 0.2)");
-    aura.addColorStop(1, "rgba(255, 224, 73, 0)");
-    ctx.fillStyle = aura;
+    ctx.fillStyle = "rgba(255, 236, 103, 0.06)";
     ctx.beginPath();
     ctx.arc(0, 0, 58, 0, TAU);
     ctx.fill();
@@ -2315,15 +2342,7 @@
   function drawBullet(bullet) {
     const ratio = clamp(bullet.life / bullet.maxLife, 0, 1);
     if (bullet.kind === "star") {
-      const trail = ctx.createLinearGradient(
-        bullet.prevX - bullet.vx * 0.025,
-        bullet.prevY - bullet.vy * 0.025,
-        bullet.x,
-        bullet.y,
-      );
-      trail.addColorStop(0, "rgba(255, 232, 68, 0)");
-      trail.addColorStop(1, "rgba(255, 244, 147, 0.5)");
-      ctx.strokeStyle = trail;
+      ctx.strokeStyle = "rgba(255, 241, 112, 0.3)";
       ctx.lineWidth = 4;
       ctx.beginPath();
       ctx.moveTo(bullet.prevX - bullet.vx * 0.025, bullet.prevY - bullet.vy * 0.025);
@@ -2331,8 +2350,6 @@
       ctx.stroke();
 
       ctx.globalAlpha = Math.min(1, ratio * 2.5);
-      ctx.shadowColor = "#ffd63e";
-      ctx.shadowBlur = 10;
       drawStarShape(
         bullet.x,
         bullet.y,
@@ -2344,16 +2361,11 @@
         "#fff7a7",
       );
       ctx.globalAlpha = 1;
-      ctx.shadowBlur = 0;
       return;
     }
 
     if (bullet.kind === "fire") {
-      const glow = ctx.createRadialGradient(bullet.x, bullet.y, 0, bullet.x, bullet.y, 18);
-      glow.addColorStop(0, "rgba(255, 249, 179, 0.95)");
-      glow.addColorStop(0.35, "rgba(255, 157, 48, 0.65)");
-      glow.addColorStop(1, "rgba(255, 84, 28, 0)");
-      ctx.fillStyle = glow;
+      ctx.fillStyle = "rgba(255, 112, 38, 0.18)";
       ctx.beginPath();
       ctx.arc(bullet.x, bullet.y, 18, 0, TAU);
       ctx.fill();
@@ -2391,7 +2403,19 @@
   }
 
   function drawParticles() {
+    const left = camera.x - 50;
+    const right = camera.x + VIEW.width + 50;
+    const top = camera.y - 50;
+    const bottom = camera.y + VIEW.height + 50;
     for (const particle of particles) {
+      if (
+        particle.x < left ||
+        particle.x > right ||
+        particle.y < top ||
+        particle.y > bottom
+      ) {
+        continue;
+      }
       const ratio = clamp(particle.life / particle.maxLife, 0, 1);
       ctx.save();
       ctx.globalAlpha = ratio;
@@ -2465,11 +2489,21 @@
     const frontPlants = orbitPlants.filter((plant) => plant.y > player.y);
     behindPlants.forEach(drawOrbitPlant);
 
+    const viewLeft = camera.x - 90;
+    const viewRight = camera.x + VIEW.width + 90;
+    const viewTop = camera.y - 120;
+    const viewBottom = camera.y + VIEW.height + 90;
+    const visibleZombies = zombies.filter(
+      (zombie) =>
+        !zombie.dead &&
+        zombie.x >= viewLeft &&
+        zombie.x <= viewRight &&
+        zombie.y >= viewTop &&
+        zombie.y <= viewBottom,
+    );
     const actors = [
       { kind: "player", y: player.y },
-      ...zombies
-        .filter((zombie) => !zombie.dead)
-        .map((zombie) => ({ kind: "zombie", y: zombie.y, zombie })),
+      ...visibleZombies.map((zombie) => ({ kind: "zombie", y: zombie.y, zombie })),
     ].sort((a, b) => a.y - b.y);
     for (const actor of actors) {
       if (actor.kind === "player") drawPlayer();
@@ -2477,7 +2511,15 @@
     }
 
     frontPlants.forEach(drawOrbitPlant);
-    bullets.forEach(drawBullet);
+    bullets
+      .filter(
+        (bullet) =>
+          bullet.x >= viewLeft &&
+          bullet.x <= viewRight &&
+          bullet.y >= viewTop &&
+          bullet.y <= viewBottom,
+      )
+      .forEach(drawBullet);
     drawParticles();
     drawFloaters();
     ctx.restore();
@@ -2515,17 +2557,19 @@
     if (state === "title") drawTitleScene();
     else if (player) drawGameScene();
 
-    const vignette = ctx.createRadialGradient(
-      VIEW.width / 2,
-      VIEW.height / 2,
-      VIEW.height * 0.28,
-      VIEW.width / 2,
-      VIEW.height / 2,
-      VIEW.width * 0.72,
-    );
-    vignette.addColorStop(0, "rgba(18, 46, 21, 0)");
-    vignette.addColorStop(1, "rgba(9, 26, 15, 0.13)");
-    ctx.fillStyle = vignette;
+    if (!vignetteGradient) {
+      vignetteGradient = ctx.createRadialGradient(
+        VIEW.width / 2,
+        VIEW.height / 2,
+        VIEW.height * 0.28,
+        VIEW.width / 2,
+        VIEW.height / 2,
+        VIEW.width * 0.72,
+      );
+      vignetteGradient.addColorStop(0, "rgba(18, 46, 21, 0)");
+      vignetteGradient.addColorStop(1, "rgba(9, 26, 15, 0.13)");
+    }
+    ctx.fillStyle = vignetteGradient;
     ctx.fillRect(0, 0, VIEW.width, VIEW.height);
   }
 
@@ -2637,6 +2681,7 @@
           level,
           xp,
           xpNeeded: xpNeededForLevel(level),
+          pendingXp,
           luckBonus: Math.round(luckTier() * 18),
           deck: deck.map((card) => card.id),
           backpack: backpack.map((card) => card.id),
