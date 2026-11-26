@@ -188,6 +188,10 @@
   let cssWidth = 1280;
   let cssHeight = 720;
   let hudAccumulator = 0;
+  let speedMultiplier = 1;
+  let renderQualityCap = 2;
+  let fpsSampleTime = 0;
+  let fpsSampleFrames = 0;
   let lastTime = performance.now();
   let realTime = 0;
   let state = "title";
@@ -251,6 +255,8 @@
       "roundFill",
       "roundStar",
       "killLabel",
+      "gameSpeedButton",
+      "speedButtonText",
       "deckPanel",
       "deckCount",
       "deckCards",
@@ -331,9 +337,13 @@
     const rect = dom.stage.getBoundingClientRect();
     cssWidth = rect.width || VIEW.width;
     cssHeight = rect.height || VIEW.height;
-    const maxPixels = 1280 * 720;
+    const maxPixels = 6000000;
     const budgetRatio = Math.sqrt(maxPixels / Math.max(1, cssWidth * cssHeight));
-    dpr = clamp(Math.min(window.devicePixelRatio || 1, 1.5, budgetRatio), 0.35, 1.5);
+    dpr = clamp(
+      Math.min(window.devicePixelRatio || 1, renderQualityCap, budgetRatio),
+      0.35,
+      2,
+    );
     canvas.width = Math.round(cssWidth * dpr);
     canvas.height = Math.round(cssHeight * dpr);
     ctx.imageSmoothingEnabled = true;
@@ -875,6 +885,7 @@
     initAudio();
     runId += 1;
     state = "playing";
+    setGameSpeed(1);
     elapsed = 0;
     roundElapsed = 0;
     hudAccumulator = 0;
@@ -987,6 +998,23 @@
       initAudio();
       tone(440, 0.06, "sine", 0.025, 60);
     }
+  }
+
+  function setGameSpeed(nextSpeed, notify = false) {
+    speedMultiplier = nextSpeed === 1.5 ? 1.5 : 1;
+    const active = speedMultiplier !== 1;
+    dom.speedButtonText.textContent = active ? "1.5×" : "1×";
+    dom.gameSpeedButton.classList.toggle("is-active", active);
+    dom.gameSpeedButton.setAttribute("aria-pressed", String(active));
+    dom.gameSpeedButton.title = active ? "恢复 1 倍速" : "切换至 1.5 倍速";
+    if (notify) {
+      showToast(active ? "战斗速度 1.5×" : "战斗速度 1×", 900);
+      tone(active ? 520 : 390, 0.05, "triangle", 0.02, active ? 80 : -60);
+    }
+  }
+
+  function toggleGameSpeed() {
+    setGameSpeed(speedMultiplier === 1 ? 1.5 : 1, true);
   }
 
   function triggerDash() {
@@ -2574,10 +2602,11 @@
   }
 
   function frame(now) {
-    const dt = Math.min(0.033, Math.max(0, (now - lastTime) / 1000));
+    const rawDt = Math.max(0, (now - lastTime) / 1000);
+    const dt = Math.min(0.033, rawDt);
     lastTime = now;
     realTime += dt;
-    if (state === "playing") updateGame(dt);
+    if (state === "playing") updateGame(dt * speedMultiplier);
     else if (state === "title") updateTitle(dt);
     else if (
       state === "paused" ||
@@ -2586,6 +2615,23 @@
       state === "lost"
     ) {
       updateParticles(dt * 0.15);
+    }
+    if (state === "playing" && rawDt < 0.2) {
+      fpsSampleTime += rawDt;
+      fpsSampleFrames += 1;
+      if (fpsSampleTime >= 2.5) {
+        const measuredFps = fpsSampleFrames / fpsSampleTime;
+        if (measuredFps < 42 && renderQualityCap > 0.85) {
+          renderQualityCap = Math.max(0.85, renderQualityCap - 0.15);
+          resizeCanvas();
+          showToast("帧率较低，已自动调整渲染精度", 1300);
+        }
+        fpsSampleTime = 0;
+        fpsSampleFrames = 0;
+      }
+    } else {
+      fpsSampleTime = 0;
+      fpsSampleFrames = 0;
     }
     draw();
     window.requestAnimationFrame(frame);
@@ -2620,6 +2666,9 @@
       if (event.code === "Space") {
         event.preventDefault();
         if (!event.repeat) triggerDash();
+      }
+      if (event.code === "KeyF" && !event.repeat) {
+        if (state === "playing" || state === "paused") toggleGameSpeed();
       }
       if ((event.code === "Escape" || event.code === "KeyP") && !event.repeat) {
         if (state === "playing" || state === "paused") togglePause();
@@ -2656,6 +2705,7 @@
     });
     dom.pauseButton.addEventListener("click", togglePause);
     dom.muteButton.addEventListener("click", toggleMute);
+    dom.gameSpeedButton.addEventListener("click", toggleGameSpeed);
     dom.resumeButton.addEventListener("click", togglePause);
     dom.restartFromPauseButton.addEventListener("click", beginRun);
     dom.endRunButton.addEventListener("click", endRun);

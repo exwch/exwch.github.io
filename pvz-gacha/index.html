@@ -70,6 +70,15 @@
           </div>
 
           <div class="hud-right">
+            <button
+              class="icon-button speed-button"
+              id="gameSpeedButton"
+              type="button"
+              title="切换至 1.5 倍速"
+              aria-pressed="false"
+            >
+              <span id="speedButtonText">1×</span>
+            </button>
             <button class="icon-button sound-button" id="muteButton" type="button" title="静音">
               <span class="sound-on">♪</span>
             </button>
@@ -98,6 +107,7 @@
           <div class="deck-foot">
             <span><kbd>WASD</kbd> 移动</span>
             <span><kbd>SPACE</kbd> 冲刺</span>
+            <span><kbd>F</kbd> 1.5× 速度</span>
             <span><kbd>ESC</kbd> 暂停</span>
           </div>
         </aside>
@@ -165,7 +175,7 @@
             <div class="help-block">
               <span class="help-number">01</span>
               <strong>移动与冲刺</strong>
-              <p>使用 <kbd>WASD</kbd> 或方向键移动，<kbd>Space</kbd> 短距离冲刺。星弹会自动向五个方向发射。</p>
+              <p>使用 <kbd>WASD</kbd> 或方向键移动，<kbd>Space</kbd> 短距离冲刺，<kbd>F</kbd> 切换 1.5 倍速。星弹会自动向五个方向发射。</p>
             </div>
             <div class="help-block">
               <span class="help-number">02</span>

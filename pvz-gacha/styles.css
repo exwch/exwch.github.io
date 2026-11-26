@@ -381,6 +381,24 @@ button:focus-visible {
   transform: translateY(-2px);
 }
 
+.speed-button {
+  width: auto;
+  min-width: clamp(42px, 3.8vw, 55px);
+  padding: 0 9px;
+  font-size: clamp(10px, 0.88vw, 13px);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.speed-button.is-active {
+  border-color: rgba(255, 220, 91, 0.75);
+  background: rgba(98, 97, 32, 0.92);
+  color: #fff08a;
+  box-shadow:
+    0 0 0 2px rgba(255, 224, 91, 0.16),
+    0 6px 16px rgba(0, 0, 0, 0.23);
+}
+
 .wave-banner {
   position: absolute;
   z-index: 24;
