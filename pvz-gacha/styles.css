@@ -208,53 +208,6 @@ button:focus-visible {
   background: rgba(255, 255, 255, 0.36);
 }
 
-.level-progress {
-  display: grid;
-  grid-template-columns: auto minmax(70px, 1fr) auto auto;
-  align-items: center;
-  gap: 6px;
-  margin-top: 5px;
-  color: rgba(255, 246, 198, 0.72);
-  font-size: clamp(8px, 0.66vw, 10px);
-}
-
-.level-progress > span {
-  color: #ffe56e;
-  font-weight: 900;
-  letter-spacing: 0.06em;
-}
-
-.level-progress > strong {
-  color: rgba(255, 249, 220, 0.8);
-  font-size: 0.92em;
-  font-variant-numeric: tabular-nums;
-}
-
-.level-progress > em {
-  color: #a7dc79;
-  font-style: normal;
-  font-weight: 800;
-  white-space: nowrap;
-}
-
-.xp-track {
-  position: relative;
-  height: 5px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: rgba(4, 15, 7, 0.7);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
-}
-
-.xp-fill {
-  width: 0;
-  height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, #43b7ea, #8ee7ff);
-  box-shadow: 0 0 7px rgba(90, 211, 255, 0.6);
-  transition: width 150ms ease;
-}
-
 .stat-chips {
   display: flex;
   flex-wrap: wrap;

@@ -189,9 +189,6 @@
   let cssHeight = 720;
   let hudAccumulator = 0;
   let speedMultiplier = 1;
-  let renderQualityCap = 2;
-  let fpsSampleTime = 0;
-  let fpsSampleFrames = 0;
   let lastTime = performance.now();
   let realTime = 0;
   let state = "title";
@@ -204,9 +201,6 @@
   let backpack = [];
   let fertilizerBags = 0;
   let permanent = { maxHp: 0, regen: 0, damageMult: 0, slots: 0 };
-  let level = 1;
-  let xp = 0;
-  let pendingXp = 0;
   let stats = null;
   let player = null;
   let camera = { x: MAP.width / 2 - VIEW.width / 2, y: MAP.height / 2 - VIEW.height / 2 };
@@ -242,10 +236,6 @@
       "hud",
       "healthText",
       "healthFill",
-      "levelText",
-      "xpText",
-      "xpFill",
-      "luckText",
       "powerText",
       "regenText",
       "slotText",
@@ -337,13 +327,9 @@
     const rect = dom.stage.getBoundingClientRect();
     cssWidth = rect.width || VIEW.width;
     cssHeight = rect.height || VIEW.height;
-    const maxPixels = 6000000;
+    const maxPixels = 1280 * 720;
     const budgetRatio = Math.sqrt(maxPixels / Math.max(1, cssWidth * cssHeight));
-    dpr = clamp(
-      Math.min(window.devicePixelRatio || 1, renderQualityCap, budgetRatio),
-      0.35,
-      2,
-    );
+    dpr = clamp(Math.min(window.devicePixelRatio || 1, 1.5, budgetRatio), 0.35, 1.5);
     canvas.width = Math.round(cssWidth * dpr);
     canvas.height = Math.round(cssHeight * dpr);
     ctx.imageSmoothingEnabled = true;
@@ -623,20 +609,6 @@
     return `${String(Math.floor(safe / 60)).padStart(2, "0")}:${String(safe % 60).padStart(2, "0")}`;
   }
 
-  function xpNeededForLevel(currentLevel) {
-    return 25 + (currentLevel - 1) * 20;
-  }
-
-  function luckTier() {
-    return Math.floor(level / 5);
-  }
-
-  function rarityWeight(rarity) {
-    const base = RARITIES[rarity].weight;
-    if (rarity === "common") return base;
-    return base * (1 + luckTier() * 0.18);
-  }
-
   function setDeckVisible(visible) {
     if (visible) show(dom.deckPanel);
     else hide(dom.deckPanel);
@@ -809,11 +781,6 @@
     dom.healthFill.style.width = `${hpRatio * 100}%`;
     dom.healthFill.classList.toggle("is-low", hpRatio <= 0.3);
     dom.healthText.textContent = `${Math.ceil(player.hp)} / ${player.maxHp}`;
-    const neededXp = xpNeededForLevel(level);
-    dom.levelText.textContent = `LV.${level}`;
-    dom.xpText.textContent = `${xp} / ${neededXp}${pendingXp > 0 ? ` (+${pendingXp})` : ""}`;
-    dom.xpFill.style.width = `${clamp(xp / neededXp, 0, 1) * 100}%`;
-    dom.luckText.textContent = `出货加成 +${Math.round(luckTier() * 18)}%`;
     dom.powerText.textContent = `伤害 ×${stats.damageMult.toFixed(2)}`;
     dom.regenText.textContent = `回血 +${stats.regen.toFixed(2)}/s`;
     dom.slotText.textContent = `卡槽 ${deck.length} / ${stats.slots}`;
@@ -849,9 +816,6 @@
     deck = [createCard("peashooter")];
     backpack = [];
     fertilizerBags = 0;
-    level = 1;
-    xp = 0;
-    pendingXp = 0;
     permanent = { maxHp: 0, regen: 0, damageMult: 0, slots: 0 };
     player = makePlayer();
     stats = calculateStats();
@@ -904,9 +868,6 @@
     deck = [createCard("peashooter")];
     backpack = [];
     fertilizerBags = 0;
-    level = 1;
-    xp = 0;
-    pendingXp = 0;
     permanent = { maxHp: 0, regen: 0, damageMult: 0, slots: 0 };
     player = makePlayer();
     player.hp = player.maxHp;
@@ -1490,42 +1451,9 @@
     if (zombie.hp <= 0) {
       zombie.dead = true;
       totalKills += 1;
-      pendingXp += zombie.type === "football" ? 4 : 1;
       spawnDeathBurst(zombie);
       tone(95, 0.06, "sawtooth", 0.009, -30);
     }
-  }
-
-  function grantExperience(amount) {
-    xp += amount;
-    let leveled = false;
-    while (xp >= xpNeededForLevel(level)) {
-      xp -= xpNeededForLevel(level);
-      level += 1;
-      permanent.maxHp += 25;
-      recalculateDeck();
-      player.hp = Math.min(player.maxHp, player.hp + 25);
-      leveled = true;
-    }
-    if (leveled) {
-      const lucky = level % 5 === 0;
-      showToast(
-        lucky
-          ? `等级提升 LV.${level} · 生命上限 +25 · 出货率提高`
-          : `等级提升 LV.${level} · 生命上限 +25`,
-        1700,
-        "bonus",
-      );
-      tone(720, 0.11, "triangle", 0.03, 180);
-      window.setTimeout(() => tone(920, 0.13, "sine", 0.025, 90), 90);
-    }
-  }
-
-  function settleRoundExperience() {
-    const gained = pendingXp;
-    pendingXp = 0;
-    if (gained > 0) grantExperience(gained);
-    return gained;
   }
 
   function updateBullets(dt) {
@@ -1663,7 +1591,6 @@
     bullets = [];
     shake = 0;
     player.starTimer = 0.1;
-    const gainedXp = settleRoundExperience();
     recalculateDeck();
     const bonusDraws = roundDrawBonus(completedRound);
     draft = {
@@ -1673,7 +1600,6 @@
       offers: [],
     };
     drawNotes = [];
-    if (gainedXp > 0) drawNotes.push(`本轮经验 +${gainedXp}`);
     if (bonusDraws > 0) {
       drawNotes.push(`向日葵提供额外抽卡 +${bonusDraws}`);
     }
@@ -1685,7 +1611,7 @@
     dom.draftTitle.textContent = "三选一，准备下一轮";
     dom.toPrepButton.classList.add("is-hidden");
     dom.skipDrawButton.classList.remove("is-hidden");
-    dom.draftResultText.textContent = `第 ${completedRound} 轮完成 · 获得 ${gainedXp} 经验${
+    dom.draftResultText.textContent = `第 ${completedRound} 轮完成${
       bonusDraws > 0 ? ` · 向日葵 +${bonusDraws} 抽` : ""
     }`;
     renderOfferRound();
@@ -1716,7 +1642,7 @@
     );
     const rarity = weightedPick(
       availableRarities,
-      (candidate) => rarityWeight(candidate),
+      (candidate) => RARITIES[candidate].weight,
     );
     return pick(pool.filter((id) => CARD_DEFS[id].rarity === rarity));
   }
@@ -2616,23 +2542,6 @@
     ) {
       updateParticles(dt * 0.15);
     }
-    if (state === "playing" && rawDt < 0.2) {
-      fpsSampleTime += rawDt;
-      fpsSampleFrames += 1;
-      if (fpsSampleTime >= 2.5) {
-        const measuredFps = fpsSampleFrames / fpsSampleTime;
-        if (measuredFps < 42 && renderQualityCap > 0.85) {
-          renderQualityCap = Math.max(0.85, renderQualityCap - 0.15);
-          resizeCanvas();
-          showToast("帧率较低，已自动调整渲染精度", 1300);
-        }
-        fpsSampleTime = 0;
-        fpsSampleFrames = 0;
-      }
-    } else {
-      fpsSampleTime = 0;
-      fpsSampleFrames = 0;
-    }
     draw();
     window.requestAnimationFrame(frame);
   }
@@ -2728,11 +2637,6 @@
           round,
           hp: player?.hp,
           maxHp: player?.maxHp,
-          level,
-          xp,
-          xpNeeded: xpNeededForLevel(level),
-          pendingXp,
-          luckBonus: Math.round(luckTier() * 18),
           deck: deck.map((card) => card.id),
           backpack: backpack.map((card) => card.id),
           fertilizerBags,
@@ -2775,9 +2679,6 @@
         backpack = ids.filter((id) => CARD_DEFS[id]).map((id) => createCard(id));
         updateDeckUI();
         if (state === "prep") renderPreparation();
-      },
-      grantXp(amount) {
-        grantExperience(Math.max(0, Math.floor(Number(amount) || 0)));
       },
       addFertilizerBags(amount) {
         fertilizerBags += Math.max(0, Math.floor(Number(amount) || 0));
