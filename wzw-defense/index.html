@@ -1,0 +1,3586 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>保卫王中王 · 抽象塔防</title>
+  <style>
+    :root {
+      --ink: #20140f;
+      --paper: #fff6d7;
+      --cream: #fff2bb;
+      --red: #ff4438;
+      --red-dark: #c91f27;
+      --yellow: #ffd633;
+      --green: #41b84a;
+      --green-dark: #187b35;
+      --blue: #48b9ff;
+      --purple: #9859ff;
+      --shadow: 0 6px 0 #20140f;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      margin: 0;
+      overflow-x: hidden;
+      color: var(--ink);
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+      background:
+        radial-gradient(circle at 9% 12%, #fff378 0 2px, transparent 3px),
+        radial-gradient(circle at 84% 20%, #ff795e 0 3px, transparent 4px),
+        linear-gradient(135deg, rgba(255,255,255,.15) 25%, transparent 25%) 0 0 / 24px 24px,
+        linear-gradient(315deg, rgba(255,255,255,.15) 25%, transparent 25%) 0 0 / 24px 24px,
+        #ef4d38;
+      user-select: none;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      opacity: .13;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
+      mix-blend-mode: multiply;
+    }
+
+    button { font: inherit; }
+
+    .app {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 10px;
+      width: min(1540px, calc(100vw - 22px));
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 11px 0;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      min-height: 70px;
+      gap: 14px;
+      padding: 8px 12px;
+      border: 4px solid var(--ink);
+      border-radius: 18px;
+      background: var(--paper);
+      box-shadow: 0 7px 0 rgba(32,20,15,.72);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 335px;
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .brand-mark {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 54px;
+      height: 54px;
+      border: 3px solid var(--ink);
+      border-radius: 50%;
+      color: #fff;
+      font-size: 30px;
+      background: var(--red);
+      box-shadow: inset 0 -6px 0 rgba(0,0,0,.16), 3px 3px 0 var(--ink);
+      transform: rotate(-7deg);
+      overflow: hidden;
+    }
+
+    .brand-mark::after {
+      content: "K";
+      position: absolute;
+      top: -9px;
+      right: -7px;
+      display: grid;
+      place-items: center;
+      width: 23px;
+      height: 23px;
+      border: 2px solid var(--ink);
+      border-radius: 50%;
+      color: var(--ink);
+      font: 900 14px/1 Impact, sans-serif;
+      background: var(--yellow);
+      transform: rotate(15deg);
+    }
+
+    .brand-mark img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(23px, 2.4vw, 38px);
+      font-weight: 1000;
+      line-height: .92;
+      letter-spacing: -2px;
+      transform: skew(-5deg);
+      text-shadow: 3px 3px 0 var(--yellow);
+    }
+
+    .brand h1 small {
+      display: block;
+      margin-top: 5px;
+      color: var(--red-dark);
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-shadow: none;
+    }
+
+    .stats {
+      display: flex;
+      flex: 1;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 102px;
+      height: 47px;
+      padding: 5px 13px;
+      border: 3px solid var(--ink);
+      border-radius: 13px;
+      font-size: 13px;
+      font-weight: 900;
+      background: #fff;
+      box-shadow: 0 4px 0 rgba(32,20,15,.23);
+    }
+
+    .stat-pill b {
+      font: 900 21px/1 "Trebuchet MS", sans-serif;
+      letter-spacing: -.5px;
+    }
+
+    .stat-icon {
+      font-size: 23px;
+      filter: drop-shadow(1px 2px 0 rgba(0,0,0,.18));
+    }
+
+    .stat-icon-img {
+      width: 31px;
+      height: 25px;
+      object-fit: contain;
+      filter: drop-shadow(1px 2px 0 rgba(0,0,0,.18));
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 7px;
+    }
+
+    .circle-btn, .speed-btn {
+      display: grid;
+      place-items: center;
+      height: 43px;
+      border: 3px solid var(--ink);
+      border-radius: 12px;
+      color: var(--ink);
+      font-weight: 1000;
+      background: #fff;
+      box-shadow: 0 4px 0 var(--ink);
+      cursor: pointer;
+      transition: transform .12s, box-shadow .12s;
+    }
+
+    .circle-btn { width: 43px; font-size: 20px; }
+    .speed-btn { min-width: 58px; padding: 0 9px; }
+    .circle-btn:hover, .speed-btn:hover { transform: translateY(-2px); }
+    .circle-btn:active, .speed-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 225px minmax(0, 1fr) 245px;
+      gap: 11px;
+      width: 100%;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .side-panel {
+      min-height: 0;
+      border: 4px solid var(--ink);
+      border-radius: 17px;
+      background: var(--paper);
+      box-shadow: 0 7px 0 rgba(32,20,15,.72);
+    }
+
+    .panel-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 42px;
+      padding: 0 12px;
+      border-bottom: 3px solid var(--ink);
+      border-radius: 12px 12px 0 0;
+      font-size: 15px;
+      font-weight: 1000;
+      letter-spacing: 1px;
+      background: var(--yellow);
+    }
+
+    .panel-heading span:last-child {
+      padding: 3px 7px;
+      border: 2px solid var(--ink);
+      border-radius: 7px;
+      font-size: 10px;
+      background: #fff;
+      transform: rotate(2deg);
+    }
+
+    .shop {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .tower-list {
+      display: grid;
+      gap: 7px;
+      padding: 9px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+    }
+
+    .tower-card {
+      position: relative;
+      display: grid;
+      grid-template-columns: 50px 1fr auto;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 64px;
+      padding: 6px 8px;
+      overflow: hidden;
+      border: 3px solid var(--ink);
+      border-radius: 12px;
+      color: var(--ink);
+      text-align: left;
+      background: #fff;
+      box-shadow: 0 3px 0 rgba(32,20,15,.25);
+      cursor: pointer;
+      transition: transform .15s, background .15s, opacity .15s;
+    }
+
+    .tower-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      opacity: .08;
+      background: repeating-linear-gradient(-45deg, var(--tower-color, #f44) 0 7px, transparent 7px 14px);
+      pointer-events: none;
+    }
+
+    .tower-card:hover {
+      z-index: 2;
+      transform: translateX(3px) rotate(-.5deg);
+      background: #fffbd9;
+    }
+
+    .tower-card.selected {
+      background: var(--yellow);
+      transform: translateX(5px) rotate(-1deg);
+      box-shadow: 4px 4px 0 var(--ink);
+    }
+
+    .tower-card.poor { opacity: .48; }
+
+    .tower-card:disabled {
+      cursor: not-allowed;
+      filter: grayscale(.4);
+      opacity: .48;
+    }
+
+    .tower-avatar {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      place-items: center;
+      width: 48px;
+      height: 48px;
+      border: 3px solid var(--ink);
+      border-radius: 50%;
+      font-size: 26px;
+      background: var(--tower-bg, #ffceae);
+      box-shadow: inset 0 -5px 0 rgba(0,0,0,.13);
+      overflow: hidden;
+    }
+
+    .tower-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+    }
+
+    .tower-copy {
+      position: relative;
+      z-index: 1;
+      min-width: 0;
+    }
+
+    .tower-copy b {
+      display: block;
+      font-size: 15px;
+      line-height: 1.15;
+    }
+
+    .tower-copy small {
+      display: block;
+      margin-top: 3px;
+      overflow: hidden;
+      color: #775844;
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 1.25;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .tower-cost {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 4px 5px;
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      font: 900 12px/1 "Trebuchet MS", sans-serif;
+      background: var(--cream);
+    }
+
+    .shop-footer {
+      margin-top: auto;
+      padding: 9px;
+      border-top: 3px dashed rgba(32,20,15,.35);
+    }
+
+    .skill-btn {
+      position: relative;
+      width: 100%;
+      min-height: 58px;
+      overflow: hidden;
+      border: 3px solid var(--ink);
+      border-radius: 13px;
+      color: var(--ink);
+      font-weight: 1000;
+      background: linear-gradient(120deg, #fff267, #ffc400);
+      box-shadow: 0 4px 0 var(--ink);
+      cursor: pointer;
+    }
+
+    .skill-btn::after {
+      content: "✦";
+      position: absolute;
+      right: -12px;
+      top: -26px;
+      color: rgba(255,255,255,.7);
+      font-size: 75px;
+      transform: rotate(18deg);
+    }
+
+    .skill-btn span {
+      display: block;
+      font-size: 15px;
+    }
+
+    .skill-btn small {
+      display: block;
+      margin-top: 3px;
+      color: #694000;
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    .skill-btn:disabled {
+      cursor: not-allowed;
+      filter: grayscale(.7);
+      opacity: .55;
+    }
+
+    .stage-wrap {
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+      border: 5px solid var(--ink);
+      border-radius: 20px;
+      background: #77cf54;
+      box-shadow: 0 8px 0 rgba(32,20,15,.72);
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      min-height: 520px;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    @media (min-width: 941px) {
+      .stage-wrap {
+        align-self: center;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1000 / 640;
+      }
+
+      #gameCanvas {
+        height: 100%;
+        min-height: 0;
+      }
+    }
+
+    .stage-top {
+      position: absolute;
+      top: 11px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .wave-tag {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 11px;
+      border: 3px solid var(--ink);
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 1000;
+      background: rgba(255,246,215,.94);
+      box-shadow: 3px 3px 0 var(--ink);
+      transform: rotate(-1deg);
+    }
+
+    .wave-tag b { color: var(--red-dark); font-size: 18px; }
+
+    .stage-tip {
+      max-width: 250px;
+      padding: 6px 10px;
+      border: 2px solid var(--ink);
+      border-radius: 9px;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.4;
+      text-align: right;
+      background: rgba(32,20,15,.75);
+    }
+
+    .stage-bottom {
+      position: absolute;
+      left: 13px;
+      right: 13px;
+      bottom: 13px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+    }
+
+    .wave-btn {
+      position: relative;
+      min-width: 188px;
+      min-height: 59px;
+      padding: 8px 20px;
+      border: 4px solid var(--ink);
+      border-radius: 14px;
+      color: #fff;
+      font-size: 19px;
+      font-weight: 1000;
+      letter-spacing: 1px;
+      background: var(--red);
+      box-shadow: 0 5px 0 var(--ink), inset 0 -7px 0 rgba(0,0,0,.15);
+      cursor: pointer;
+      pointer-events: auto;
+      transition: transform .12s;
+    }
+
+    .wave-btn::after {
+      content: "N";
+      position: absolute;
+      top: -8px;
+      right: -8px;
+      display: grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
+      border: 2px solid var(--ink);
+      border-radius: 50%;
+      color: var(--ink);
+      font: 900 11px/1 Impact, sans-serif;
+      background: var(--yellow);
+    }
+
+    .wave-btn:hover:not(:disabled) { transform: translateY(-2px) rotate(-1deg); }
+    .wave-btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
+    .wave-btn:disabled { cursor: default; filter: saturate(.55); opacity: .82; }
+
+    .wave-btn small {
+      display: block;
+      margin-top: 2px;
+      font-size: 10px;
+      letter-spacing: 0;
+      opacity: .9;
+    }
+
+    .boss-warning {
+      position: absolute;
+      top: 72px;
+      left: 50%;
+      width: max-content;
+      max-width: 85%;
+      padding: 9px 19px;
+      border: 3px solid var(--ink);
+      border-radius: 8px;
+      color: #fff;
+      font-size: clamp(17px, 2vw, 27px);
+      font-weight: 1000;
+      text-align: center;
+      background: var(--red);
+      box-shadow: 5px 5px 0 var(--ink);
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, -20px) rotate(-2deg) scale(.85);
+    }
+
+    .boss-warning.show { animation: warning 2.4s both; }
+
+    @keyframes warning {
+      0% { opacity: 0; transform: translate(-50%, -20px) rotate(-4deg) scale(.7); }
+      12%, 75% { opacity: 1; transform: translate(-50%, 0) rotate(2deg) scale(1); }
+      82% { transform: translate(-50%, 0) rotate(-2deg) scale(1.05); }
+      100% { opacity: 0; transform: translate(-50%, -12px) rotate(1deg) scale(.95); }
+    }
+
+    .intel-panel {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .intel-copy {
+      padding: 10px 11px 8px;
+    }
+
+    .intel-copy p {
+      margin: 0 0 8px;
+      color: #684b39;
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 1.45;
+    }
+
+    .enemy-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+    }
+
+    .enemy-chip {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      padding: 5px 6px;
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      font-size: 10px;
+      font-weight: 900;
+      background: #fff;
+    }
+
+    .enemy-chip span {
+      display: grid;
+      place-items: center;
+      flex: 0 0 22px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      font-size: 14px;
+      background: var(--chip-color, #ddd);
+      overflow: hidden;
+    }
+
+    .enemy-chip img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .enemy-chip.active {
+      color: #fff;
+      background: var(--red-dark);
+      animation: glow .7s infinite alternate;
+    }
+
+    @keyframes glow {
+      to { box-shadow: 0 0 0 3px var(--yellow); }
+    }
+
+    .divider {
+      height: 3px;
+      margin: 10px 0;
+      border: 0;
+      background: repeating-linear-gradient(90deg, var(--ink) 0 8px, transparent 8px 13px);
+      opacity: .35;
+    }
+
+    .selection {
+      padding: 0 11px 10px;
+    }
+
+    .selection-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 7px;
+      font-size: 12px;
+      font-weight: 1000;
+    }
+
+    .selection-title em {
+      padding: 3px 6px;
+      border-radius: 6px;
+      color: #fff;
+      font-size: 9px;
+      font-style: normal;
+      background: var(--green-dark);
+    }
+
+    .selection-card {
+      min-height: 122px;
+      padding: 9px;
+      border: 2px dashed rgba(32,20,15,.45);
+      border-radius: 10px;
+      background: rgba(255,255,255,.65);
+    }
+
+    .empty-selection {
+      display: grid;
+      place-items: center;
+      height: 100px;
+      color: #987b68;
+      font-size: 11px;
+      font-weight: 800;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .selected-name {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 5px;
+      font-size: 16px;
+      font-weight: 1000;
+    }
+
+    .selected-name small { color: var(--red-dark); font-size: 10px; }
+
+    .selection-thumb {
+      width: 29px;
+      height: 29px;
+      margin-right: auto;
+      border: 2px solid var(--ink);
+      border-radius: 7px;
+      object-fit: cover;
+    }
+
+    .stat-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 8px;
+      margin-bottom: 8px;
+      color: #684b39;
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    .stat-list b { color: var(--ink); }
+
+    .selection-actions {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 5px;
+    }
+
+    .mini-btn {
+      min-height: 32px;
+      padding: 4px 8px;
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      color: var(--ink);
+      font-size: 10px;
+      font-weight: 1000;
+      background: var(--yellow);
+      box-shadow: 0 3px 0 var(--ink);
+      cursor: pointer;
+    }
+
+    .mini-btn.danger { background: #ffafa1; }
+    .mini-btn:disabled { cursor: not-allowed; filter: grayscale(1); opacity: .55; }
+
+    .legend {
+      margin: auto 10px 10px;
+      padding: 8px;
+      border: 2px solid var(--ink);
+      border-radius: 9px;
+      color: #70503c;
+      font-size: 9px;
+      font-weight: 800;
+      line-height: 1.55;
+      background: #fff9df;
+    }
+
+    .legend b { color: var(--ink); }
+
+    .overlay {
+      position: absolute;
+      z-index: 10;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 22px;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(255,245,185,.2), transparent 45%),
+        rgba(29,16,10,.68);
+      backdrop-filter: blur(4px);
+      transition: opacity .3s, visibility .3s;
+    }
+
+    .overlay.hidden {
+      visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .start-card {
+      position: relative;
+      width: min(600px, 94%);
+      padding: 25px 28px 22px;
+      overflow: hidden;
+      border: 5px solid var(--ink);
+      border-radius: 20px;
+      text-align: center;
+      background:
+        linear-gradient(115deg, transparent 0 43%, rgba(255,255,255,.35) 43% 47%, transparent 47% 100%),
+        var(--paper);
+      box-shadow: 10px 10px 0 rgba(32,20,15,.9);
+      transform: rotate(-1deg);
+      animation: card-in .45s cubic-bezier(.16,1.4,.35,1) both;
+    }
+
+    @keyframes card-in {
+      from { opacity: 0; transform: rotate(-7deg) scale(.7) translateY(40px); }
+    }
+
+    .start-card::before, .start-card::after {
+      content: "WZW";
+      position: absolute;
+      color: rgba(255,255,255,.55);
+      font: 900 70px/1 Impact, sans-serif;
+      pointer-events: none;
+    }
+
+    .start-card::before { left: -17px; bottom: -27px; transform: rotate(-25deg); }
+    .start-card::after { right: -13px; top: -21px; transform: rotate(27deg); }
+
+    .start-kicker {
+      display: inline-block;
+      padding: 5px 11px;
+      border: 2px solid var(--ink);
+      border-radius: 6px;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 1000;
+      letter-spacing: 2px;
+      background: var(--red);
+      transform: rotate(2deg);
+    }
+
+    .start-card h2 {
+      position: relative;
+      margin: 12px 0 6px;
+      font-size: clamp(40px, 7vw, 78px);
+      font-weight: 1000;
+      line-height: .87;
+      letter-spacing: -5px;
+      text-shadow: 5px 5px 0 var(--yellow), 8px 8px 0 var(--ink);
+      transform: skew(-5deg);
+    }
+
+    .start-card h2 span {
+      display: inline-block;
+      color: var(--red-dark);
+      transform: rotate(-3deg);
+    }
+
+    .start-sub {
+      margin: 16px auto 12px;
+      font-size: 14px;
+      font-weight: 1000;
+      line-height: 1.5;
+    }
+
+    .start-rules {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 17px;
+    }
+
+    .start-rules span {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 8px;
+      border: 2px solid var(--ink);
+      border-radius: 7px;
+      font-size: 10px;
+      font-weight: 900;
+      background: #fff;
+    }
+
+    .start-rules img {
+      width: 24px;
+      height: 24px;
+      border: 1.5px solid var(--ink);
+      border-radius: 50%;
+      object-fit: cover;
+    }
+
+    .start-btn {
+      position: relative;
+      min-width: 220px;
+      min-height: 62px;
+      border: 4px solid var(--ink);
+      border-radius: 14px;
+      color: #fff;
+      font-size: 23px;
+      font-weight: 1000;
+      letter-spacing: 2px;
+      background: var(--red);
+      box-shadow: 0 6px 0 var(--ink), inset 0 -8px 0 rgba(0,0,0,.15);
+      cursor: pointer;
+      animation: pulse-btn 1.2s infinite alternate;
+    }
+
+    @keyframes pulse-btn {
+      to { transform: rotate(1.5deg) scale(1.025); }
+    }
+
+    .start-card .fineprint {
+      margin: 14px 0 0;
+      color: #79604f;
+      font-size: 9px;
+      font-weight: 800;
+    }
+
+    .end-card h2 { font-size: clamp(38px, 6vw, 68px); }
+    .end-card p {
+      margin: 19px 0;
+      font-size: 15px;
+      font-weight: 900;
+      line-height: 1.6;
+    }
+
+    .toast-stack {
+      position: absolute;
+      z-index: 14;
+      top: 65px;
+      left: 50%;
+      display: grid;
+      gap: 6px;
+      width: max-content;
+      max-width: 90%;
+      pointer-events: none;
+      transform: translateX(-50%);
+    }
+
+    .toast {
+      padding: 7px 13px;
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 900;
+      text-align: center;
+      background: rgba(32,20,15,.87);
+      box-shadow: 3px 3px 0 rgba(255,209,51,.8);
+      animation: toast 2s both;
+    }
+
+    @keyframes toast {
+      0% { opacity: 0; transform: translateY(-10px) rotate(-2deg); }
+      12%, 72% { opacity: 1; transform: translateY(0) rotate(0); }
+      100% { opacity: 0; transform: translateY(-8px); }
+    }
+
+    @media (max-width: 1160px) {
+      .layout { grid-template-columns: 195px minmax(0, 1fr) 210px; }
+      .tower-card { grid-template-columns: 42px 1fr; }
+      .tower-cost { display: none; }
+      .tower-avatar { width: 41px; height: 41px; font-size: 22px; }
+      .stat-pill { min-width: 85px; padding: 5px 8px; }
+    }
+
+    @media (max-width: 940px) {
+      .app { width: calc(100vw - 12px); }
+      .topbar { flex-wrap: wrap; }
+      .brand { min-width: 260px; }
+      .stats { order: 3; width: 100%; }
+      .layout { grid-template-columns: 168px minmax(0, 1fr); }
+      .intel-panel { display: none; }
+      #gameCanvas { min-height: 430px; }
+    }
+
+    @media (max-width: 680px) {
+      .app { width: 100%; padding: 5px 0; gap: 5px; }
+      .topbar { border-width: 3px; border-radius: 12px; gap: 6px; }
+      .brand-mark { width: 42px; height: 42px; font-size: 23px; }
+      .brand h1 { font-size: 22px; }
+      .brand { min-width: 0; flex: 1; }
+      .top-actions .speed-btn { display: none; }
+      .stats { gap: 4px; }
+      .stat-pill { flex: 1; height: 37px; font-size: 10px; }
+      .stat-pill b { font-size: 16px; }
+      .stat-icon { font-size: 17px; }
+      .layout { display: flex; flex-direction: column; gap: 6px; }
+      .shop { order: 2; }
+      .stage-wrap { order: 1; border-width: 3px; border-radius: 13px; box-shadow: 0 5px 0 var(--ink); }
+      #gameCanvas { min-height: 0; aspect-ratio: 1000 / 640; }
+      .panel-heading { height: 34px; border-width: 2px; }
+      .tower-list { display: flex; gap: 5px; padding: 6px; overflow-x: auto; }
+      .tower-card { flex: 0 0 130px; min-height: 54px; grid-template-columns: 35px 1fr; gap: 5px; padding: 4px; border-width: 2px; }
+      .tower-avatar { width: 33px; height: 33px; font-size: 18px; border-width: 2px; }
+      .tower-copy b { font-size: 12px; }
+      .tower-copy small { font-size: 8px; }
+      .shop-footer { padding: 6px; }
+      .skill-btn { min-height: 43px; }
+      .skill-btn span { font-size: 12px; }
+      .stage-top { top: 6px; left: 6px; right: 6px; }
+      .stage-tip { display: none; }
+      .wave-tag { padding: 4px 7px; border-width: 2px; font-size: 9px; }
+      .wave-tag b { font-size: 14px; }
+      .stage-bottom { left: 7px; right: 7px; bottom: 7px; }
+      .wave-btn { min-width: 145px; min-height: 45px; padding: 5px 12px; border-width: 3px; font-size: 14px; }
+      .wave-btn small { font-size: 8px; }
+      .overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        padding: 12px;
+        overflow-y: auto;
+      }
+      .start-card { padding: 17px 15px 15px; border-width: 4px; }
+      .start-card h2 { letter-spacing: -3px; }
+      .start-sub { font-size: 11px; }
+      .start-rules { gap: 4px; margin-bottom: 11px; }
+      .start-rules span { font-size: 8px; padding: 3px 5px; }
+      .start-btn { min-height: 48px; min-width: 170px; font-size: 18px; }
+      .start-card .fineprint { margin-top: 9px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <a class="brand" href="../index.html" title="返回网页游戏合集">
+        <div class="brand-mark"><img src="assets/web/wzw_sausage.webp" alt="王中王火腿肠"></div>
+        <h1>保卫王中王<small>ABSTRACT TOWER DEFENSE · 点击标题返回合集</small></h1>
+      </a>
+
+      <div class="stats" aria-label="游戏状态">
+        <div class="stat-pill" title="基地生命">
+          <span class="stat-icon">❤️</span>
+          <b id="livesText">25</b>
+        </div>
+        <div class="stat-pill" title="金克拉">
+          <img class="stat-icon-img" src="assets/web/gold_kela.webp" alt="金克拉">
+          <b id="goldText">360</b>
+        </div>
+        <div class="stat-pill" title="当前波次">
+          <span class="stat-icon">🚩</span>
+          <b id="waveText">0 / 12</b>
+        </div>
+        <div class="stat-pill" title="击败敌人数">
+          <span class="stat-icon">💥</span>
+          <b id="killText">0</b>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button class="circle-btn" id="soundBtn" title="开关音效" aria-label="开关音效">🔊</button>
+        <button class="speed-btn" id="speedBtn" title="切换游戏速度">1×</button>
+        <button class="circle-btn" id="pauseBtn" title="暂停（空格）" aria-label="暂停">Ⅱ</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="side-panel shop">
+        <div class="panel-heading">
+          <span>防御塔 / 5</span>
+          <span>点击选塔</span>
+        </div>
+        <div class="tower-list" id="towerList"></div>
+        <div class="shop-footer">
+          <button class="skill-btn" id="skillBtn">
+            <span>✨ 金克拉风暴</span>
+            <small>全场减速 6 秒 · 再撒 60 金克拉</small>
+          </button>
+        </div>
+      </aside>
+
+      <section class="stage-wrap" id="stageWrap">
+        <canvas id="gameCanvas" width="1000" height="640" aria-label="保卫王中王塔防游戏区域"></canvas>
+        <div class="stage-top">
+          <div class="wave-tag">WAVE <b id="waveTag">00</b> 香肠不能丢！</div>
+          <div class="stage-tip" id="stageTip">选一座塔 → 点亮起来的圆圈布防 → 点击开战</div>
+        </div>
+
+        <div class="boss-warning" id="bossWarning">⚠️ 大狗正在大狗叫！⚠️</div>
+        <div class="toast-stack" id="toastStack"></div>
+
+        <div class="stage-bottom">
+          <button class="wave-btn" id="waveBtn">
+            开始第 1 波
+            <small>建议先放 2—3 座塔</small>
+          </button>
+        </div>
+
+        <div class="overlay" id="startOverlay">
+          <div class="start-card">
+            <div class="start-kicker">香肠防线 · 全员到齐</div>
+            <h2>保卫<br><span>王中王</span></h2>
+            <p class="start-sub">八路狠人组团偷香肠，五座离谱防御塔申请出战。<br>只要脑洞够大，香肠就不会被抢走。</p>
+            <div class="start-rules">
+              <span><img src="assets/web/caixukun.webp" alt="蔡徐坤">蔡徐坤弹篮球</span>
+              <span><img src="assets/web/kangshen.webp" alt="康神">康神射字幕</span>
+              <span><img src="assets/web/k98.webp" alt="98K">98K 点名</span>
+              <span><img src="assets/web/thanos.webp" alt="灭霸">灭霸打响指</span>
+              <span><img src="assets/web/liyunlong.webp" alt="李云龙">李云龙亮剑</span>
+            </div>
+            <button class="start-btn" id="startBtn">开 战 ！</button>
+            <p class="fineprint">键盘 1—5 选塔 · 空格暂停 · N 下一波 · 点击已建塔可升级<br>网络梗图仅作戏仿演示，逐项来源见 assets/SOURCES.md</p>
+          </div>
+        </div>
+
+        <div class="overlay hidden" id="endOverlay">
+          <div class="start-card end-card">
+            <div class="start-kicker" id="endKicker">战役结束</div>
+            <h2 id="endTitle">香肠守住了！</h2>
+            <p id="endText"></p>
+            <button class="start-btn" id="restartBtn">再 来 一 局</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="side-panel intel-panel">
+        <div class="panel-heading">
+          <span>敌情雷达</span>
+          <span>8 位狠人</span>
+        </div>
+        <div class="intel-copy">
+          <p>红脸表示本波正在路上。别笑，它们真会偷香肠。</p>
+          <div class="enemy-grid" id="enemyGrid"></div>
+          <hr class="divider">
+        </div>
+        <div class="selection">
+          <div class="selection-title">
+            <span>塔台档案</span>
+            <em id="selectionTag">未选择</em>
+          </div>
+          <div class="selection-card" id="selectionCard">
+            <div class="empty-selection">点击地图上的防御塔<br>查看升级与回收信息</div>
+          </div>
+        </div>
+        <div class="legend">
+          <b>鬼畜规则</b><br>
+          击杀掉金克拉 · 香肠血量归零即战败<br>
+          第 6 / 12 波有加强狠人 · 共 12 波
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const W = 1000;
+      const H = 640;
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+
+      const $ = (id) => document.getElementById(id);
+      const ui = {
+        lives: $("livesText"),
+        gold: $("goldText"),
+        wave: $("waveText"),
+        kills: $("killText"),
+        waveTag: $("waveTag"),
+        waveBtn: $("waveBtn"),
+        stageTip: $("stageTip"),
+        towerList: $("towerList"),
+        enemyGrid: $("enemyGrid"),
+        selectionCard: $("selectionCard"),
+        selectionTag: $("selectionTag"),
+        skillBtn: $("skillBtn"),
+        startOverlay: $("startOverlay"),
+        endOverlay: $("endOverlay"),
+        startBtn: $("startBtn"),
+        restartBtn: $("restartBtn"),
+        soundBtn: $("soundBtn"),
+        speedBtn: $("speedBtn"),
+        pauseBtn: $("pauseBtn"),
+        bossWarning: $("bossWarning"),
+        toastStack: $("toastStack"),
+        endKicker: $("endKicker"),
+        endTitle: $("endTitle"),
+        endText: $("endText")
+      };
+
+      const COLORS = {
+        ink: "#20140f",
+        cream: "#fff2bb",
+        red: "#ff4438",
+        darkRed: "#c91f27",
+        yellow: "#ffd633",
+        green: "#41b84a",
+        pale: "#fff9df"
+      };
+
+      const ASSETS = {
+        dog: "assets/web/dog_bark.webp",
+        hajimi: "assets/web/hajimi.webp",
+        bagayalu: "assets/web/bagayalu.webp",
+        daodun: "assets/web/daodun.webp",
+        banana: "assets/web/banana_cat.webp",
+        raccoon: "assets/web/raccoon.webp",
+        huaqiang: "assets/web/huaqiang.webp",
+        jiahao: "assets/web/jiahao.webp",
+        kang: "assets/web/kangshen.webp",
+        k98: "assets/web/k98.webp",
+        kun: "assets/web/caixukun.webp",
+        thanos: "assets/web/thanos.webp",
+        yunlong: "assets/web/liyunlong.webp",
+        sausage: "assets/web/wzw_sausage.webp",
+        gold: "assets/web/gold_kela.webp"
+      };
+
+      const artCache = {};
+      Object.entries(ASSETS).forEach(([key, src]) => {
+        const image = new Image();
+        image.decoding = "async";
+        image.src = src;
+        artCache[key] = image;
+      });
+
+      const ENEMY_TYPES = {
+        dog: {
+          name: "大狗叫", icon: "🐕", color: "#d9904f", hp: 95, speed: 35, reward: 13,
+          damage: 2, radius: 23, phrase: "汪汪汪汪汪！", asset: "dog", fit: "cover"
+        },
+        hajimi: {
+          name: "哈基米", icon: "🐈", color: "#ffcc83", hp: 60, speed: 58, reward: 10,
+          damage: 1, radius: 19, phrase: "哈基米南北绿豆", asset: "hajimi", fit: "cover"
+        },
+        bagayalu: {
+          name: "八嘎雅鹿", icon: "🦌", color: "#f0c851", hp: 135, speed: 33, reward: 15,
+          damage: 2, radius: 22, phrase: "八嘎！雅鹿！", asset: "bagayalu", fit: "cover"
+        },
+        shield: {
+          name: "刀盾", icon: "🛡️", color: "#98b4c7", hp: 260, speed: 24, reward: 22,
+          damage: 2, radius: 24, armor: 5, phrase: "盾在人在", asset: "daodun", fit: "cover"
+        },
+        banana: {
+          name: "香蕉猫", icon: "🍌", color: "#ffd947", hp: 105, speed: 51, reward: 14,
+          damage: 1, radius: 20, phrase: "蕉个朋友吧", asset: "banana", fit: "cover"
+        },
+        raccoon: {
+          name: "小浣熊", icon: "🦝", color: "#9da6ad", hp: 155, speed: 46, reward: 17,
+          damage: 2, radius: 21, armor: 2, phrase: "干脆面保卫战！", asset: "raccoon", fit: "cover"
+        },
+        huaqiang: {
+          name: "华强", icon: "🍉", color: "#32475b", hp: 180, speed: 40, reward: 18,
+          damage: 2, radius: 23, phrase: "这瓜保熟吗？", asset: "huaqiang", fit: "cover"
+        },
+        jiahao: {
+          name: "嘉豪", icon: "🎙️", color: "#9d66e8", hp: 220, speed: 35, reward: 20,
+          damage: 2, radius: 23, phrase: "嘉豪来啦！", asset: "jiahao", fit: "cover"
+        }
+      };
+
+      const TOWER_TYPES = {
+        kang: {
+          name: "康神", weapon: "酱味大鸡", icon: "🍗", color: "#ffb300", bg: "#ffd9c6",
+          cost: 75, damage: 17, range: 116, cooldown: .82, bullet: "text",
+          desc: "字幕糊脸 · 稳定单点", asset: "kang", fit: "cover"
+        },
+        k98: {
+          name: "98K", weapon: "八倍镜点名", icon: "🎯", color: "#b1a16b", bg: "#d6dfca",
+          cost: 135, damage: 82, range: 225, cooldown: 1.55, bullet: "sniper", pierce: true,
+          desc: "超远射程 · 无视护甲", asset: "k98", fit: "contain"
+        },
+        kun: {
+          name: "蔡徐坤", weapon: "篮球", icon: "🏀", color: "#ff8a3d", bg: "#e3d2ff",
+          cost: 105, damage: 27, range: 142, cooldown: .92, bullet: "basketball", bounce: 2,
+          desc: "篮球连弹 · 最多命中三人", asset: "kun", fit: "cover"
+        },
+        thanos: {
+          name: "灭霸", weapon: "无限手套 · 响指", icon: "🟣", color: "#8e52dd", bg: "#ddcdf4",
+          cost: 185, damage: 88, range: 172, cooldown: 2.22, bullet: "snap", splash: 70,
+          desc: "紫薯响指 · 大范围清场", asset: "thanos", fit: "cover"
+        },
+        yunlong: {
+          name: "李云龙", weapon: "亮剑", icon: "⚔️", color: "#2a9568", bg: "#c6efcf",
+          cost: 215, damage: 52, range: 105, cooldown: 1.08, bullet: "sword", splash: 54,
+          desc: "近身斩击 · 一刀一片", asset: "yunlong", fit: "cover"
+        }
+      };
+
+      const PATH = [
+        { x: -70, y: 120 },
+        { x: 160, y: 120 },
+        { x: 160, y: 275 },
+        { x: 410, y: 275 },
+        { x: 410, y: 100 },
+        { x: 675, y: 100 },
+        { x: 675, y: 350 },
+        { x: 450, y: 350 },
+        { x: 450, y: 520 },
+        { x: 870, y: 520 },
+        { x: 870, y: 390 },
+        { x: 1008, y: 390 }
+      ];
+
+      const PADS = [
+        { x: 92, y: 226 },
+        { x: 260, y: 75 },
+        { x: 286, y: 340 },
+        { x: 350, y: 180 },
+        { x: 515, y: 40 },
+        { x: 538, y: 205 },
+        { x: 562, y: 420 },
+        { x: 330, y: 438 },
+        { x: 350, y: 585 },
+        { x: 780, y: 260 },
+        { x: 585, y: 600 },
+        { x: 760, y: 445 },
+        { x: 790, y: 605 },
+        { x: 930, y: 585 },
+        { x: 925, y: 245 }
+      ];
+
+      const segmentLengths = [];
+      let totalPathLength = 0;
+      for (let i = 0; i < PATH.length - 1; i++) {
+        const len = Math.hypot(PATH[i + 1].x - PATH[i].x, PATH[i + 1].y - PATH[i].y);
+        segmentLengths.push(len);
+        totalPathLength += len;
+      }
+
+      const WAVE_SPECS = [
+        [["dog", 4, .8], ["hajimi", 4, .65]],
+        [["hajimi", 7, .52], ["banana", 3, .9], ["raccoon", 2, 1.1]],
+        [["shield", 3, 1.15], ["dog", 5, .62]],
+        [["bagayalu", 5, .78], ["banana", 4, .6], ["raccoon", 3, .9]],
+        [["huaqiang", 4, .92], ["hajimi", 7, .4]],
+        [["dog", 5, .62], ["bagayalu", 3, .95], ["shield", 2, 1.3]],
+        [["jiahao", 3, 1.0], ["shield", 4, .82], ["hajimi", 5, .42], ["raccoon", 3, .85]],
+        [["bagayalu", 6, .6], ["banana", 5, .5], ["dog", 4, .8]],
+        [["huaqiang", 5, .7], ["jiahao", 4, .8], ["shield", 3, 1.0]],
+        [["shield", 6, .7], ["bagayalu", 5, .7], ["banana", 5, .4], ["raccoon", 4, .72]],
+        [["hajimi", 9, .33], ["huaqiang", 5, .62], ["jiahao", 4, .72], ["bagayalu", 5, .62], ["raccoon", 5, .62]],
+        [["dog", 6, .52], ["hajimi", 7, .35], ["bagayalu", 5, .62], ["shield", 5, .72], ["banana", 6, .35], ["raccoon", 6, .55], ["huaqiang", 5, .58], ["jiahao", 4, .7]]
+      ];
+
+      const FLOWERS = Array.from({ length: 56 }, (_, i) => ({
+        x: (i * 173 + 61) % W,
+        y: (i * 317 + 89) % H,
+        c: ["#fff4a8", "#ff8ba7", "#fff", "#9cff82", "#ffb84d"][i % 5],
+        s: 2 + (i % 3)
+      })).filter(f => f.x > 20 && f.x < 980 && f.y > 20 && f.y < 620);
+
+      let state;
+      let lastTime = performance.now();
+      let uiClock = 0;
+      let effectClock = 0;
+      let noiseSeed = 0;
+      let audioContext = null;
+      let lastShotSound = 0;
+
+      function freshState() {
+        return {
+          started: false,
+          paused: false,
+          gameOver: false,
+          victory: false,
+          lives: 25,
+          maxLives: 25,
+          gold: 360,
+          kills: 0,
+          wave: 0,
+          inWave: false,
+          waveElapsed: 0,
+          spawnQueue: [],
+          spawnIndex: 0,
+          betweenWaveGrace: 0,
+          speed: 1,
+          selectedType: null,
+          selectedTowerId: null,
+          hoverPad: -1,
+          towers: [],
+          enemies: [],
+          projectiles: [],
+          particles: [],
+          floaters: [],
+          slashes: [],
+          nextTowerId: 1,
+          nextEnemyId: 1,
+          skillCharges: 1,
+          skillFlash: 0,
+          shake: 0,
+          baseFlash: 0,
+          soundOn: true,
+          bannerShown: {},
+          totalSpawned: 0,
+          totalWaveEnemies: 0,
+          lastFrame: performance.now()
+        };
+      }
+
+      state = freshState();
+
+      function roundRect(c, x, y, w, h, r) {
+        const rr = Math.min(r, w / 2, h / 2);
+        c.beginPath();
+        c.moveTo(x + rr, y);
+        c.arcTo(x + w, y, x + w, y + h, rr);
+        c.arcTo(x + w, y + h, x, y + h, rr);
+        c.arcTo(x, y + h, x, y, rr);
+        c.arcTo(x, y, x + w, y, rr);
+        c.closePath();
+      }
+
+      function pathAt(distance) {
+        let d = Math.max(0, Math.min(totalPathLength, distance));
+        for (let i = 0; i < segmentLengths.length; i++) {
+          if (d <= segmentLengths[i] || i === segmentLengths.length - 1) {
+            const t = segmentLengths[i] ? d / segmentLengths[i] : 0;
+            return {
+              x: PATH[i].x + (PATH[i + 1].x - PATH[i].x) * t,
+              y: PATH[i].y + (PATH[i + 1].y - PATH[i].y) * t,
+              angle: Math.atan2(PATH[i + 1].y - PATH[i].y, PATH[i + 1].x - PATH[i].x)
+            };
+          }
+          d -= segmentLengths[i];
+        }
+        return { x: PATH.at(-1).x, y: PATH.at(-1).y, angle: 0 };
+      }
+
+      function withAlpha(hex, alpha) {
+        const h = hex.replace("#", "");
+        const r = parseInt(h.slice(0, 2), 16);
+        const g = parseInt(h.slice(2, 4), 16);
+        const b = parseInt(h.slice(4, 6), 16);
+        return `rgba(${r},${g},${b},${alpha})`;
+      }
+
+      function makeEnemy(type, waveIndex, forcedBoss = false) {
+        const spec = ENEMY_TYPES[type];
+        const boss = forcedBoss || (waveIndex === 5 && type === "dog") || (waveIndex === 11 && type === "jiahao");
+        const hpScale = 1 + waveIndex * .16;
+        const hp = spec.hp * hpScale * (boss ? 4.8 : 1);
+        return {
+          id: state.nextEnemyId++,
+          type,
+          boss,
+          distance: 0,
+          hp,
+          maxHp: hp,
+          speed: spec.speed * (boss ? .78 : 1),
+          reward: spec.reward * (boss ? 5 : 1),
+          damage: spec.damage + (boss ? 3 : 0),
+          armor: (spec.armor || 0) + (boss ? 3 : 0),
+          radius: spec.radius * (boss ? 1.55 : 1),
+          slow: 0,
+          slowAmount: 1,
+          hitFlash: 0,
+          phase: Math.random() * Math.PI * 2,
+          x: PATH[0].x,
+          y: PATH[0].y,
+          dead: false
+        };
+      }
+
+      function resetGame() {
+        state = freshState();
+        ui.endOverlay.classList.add("hidden");
+        ui.startOverlay.classList.remove("hidden");
+        ui.bossWarning.classList.remove("show");
+        ui.toastStack.innerHTML = "";
+        ui.pauseBtn.textContent = "Ⅱ";
+        ui.speedBtn.textContent = "1×";
+        lastTime = performance.now();
+        buildTowerCards();
+        buildEnemyGrid();
+        syncUI(true);
+        updateSelection();
+      }
+
+      function buildTowerCards() {
+        ui.towerList.innerHTML = "";
+        Object.entries(TOWER_TYPES).forEach(([key, t], index) => {
+          const btn = document.createElement("button");
+          btn.className = "tower-card";
+          btn.dataset.type = key;
+          btn.style.setProperty("--tower-color", t.color);
+          btn.style.setProperty("--tower-bg", t.bg);
+          btn.innerHTML = `
+            <span class="tower-avatar"><img src="${ASSETS[t.asset]}" alt="${t.name}素材" style="object-fit:${t.fit}"></span>
+            <span class="tower-copy">
+              <b>${index + 1}. ${t.name}</b>
+              <small>${t.weapon} · ${t.desc}</small>
+            </span>
+            <span class="tower-cost">✦ ${t.cost}</span>
+          `;
+          btn.addEventListener("click", () => selectTowerType(key));
+          ui.towerList.appendChild(btn);
+        });
+      }
+
+      function buildEnemyGrid() {
+        ui.enemyGrid.innerHTML = "";
+        Object.entries(ENEMY_TYPES).forEach(([key, e]) => {
+          const el = document.createElement("div");
+          el.className = "enemy-chip";
+          el.dataset.type = key;
+          el.style.setProperty("--chip-color", withAlpha(e.color, .65));
+          el.innerHTML = `<span><img src="${ASSETS[e.asset]}" alt="${e.name}素材" style="object-fit:${e.fit}"></span>${e.name}`;
+          ui.enemyGrid.appendChild(el);
+        });
+      }
+
+      function selectTowerType(type) {
+        if (!state.started || state.gameOver) return;
+        state.selectedTowerId = null;
+        state.selectedType = state.selectedType === type ? null : type;
+        state.paused = false;
+        ui.pauseBtn.textContent = "Ⅱ";
+        syncTowerSelectionStyles();
+        updateSelection();
+        if (state.selectedType) {
+          const tower = TOWER_TYPES[state.selectedType];
+          setTip(`已选 ${tower.name} · 点击地图上的发光圆圈布防`);
+          playTone(520, .06, "square", .035);
+        } else {
+          setTip("选一座塔 → 点亮起来的圆圈布防 → 点击开战");
+        }
+      }
+
+      function selectPlacedTower(id) {
+        const tower = state.towers.find(t => t.id === id);
+        if (!tower) return;
+        state.selectedTowerId = id;
+        state.selectedType = null;
+        syncTowerSelectionStyles();
+        updateSelection();
+        setTip(`${tower.name} Lv.${tower.level} · 点击升级提升火力`);
+        playTone(420, .05, "sine", .03);
+      }
+
+      function syncTowerSelectionStyles() {
+        ui.towerList.querySelectorAll(".tower-card").forEach(card => {
+          card.classList.toggle("selected", card.dataset.type === state.selectedType);
+          card.classList.toggle("poor", state.gold < TOWER_TYPES[card.dataset.type].cost);
+        });
+      }
+
+      function setTip(text) {
+        ui.stageTip.textContent = text;
+      }
+
+      function addToast(text) {
+        const el = document.createElement("div");
+        el.className = "toast";
+        el.textContent = text;
+        ui.toastStack.appendChild(el);
+        setTimeout(() => el.remove(), 2050);
+      }
+
+      function showBanner(text, tone = "red") {
+        ui.bossWarning.textContent = text;
+        ui.bossWarning.style.background = tone === "yellow" ? COLORS.yellow : COLORS.red;
+        ui.bossWarning.style.color = tone === "yellow" ? COLORS.ink : "#fff";
+        ui.bossWarning.classList.remove("show");
+        void ui.bossWarning.offsetWidth;
+        ui.bossWarning.classList.add("show");
+      }
+
+      function startGame() {
+        state.started = true;
+        ui.startOverlay.classList.add("hidden");
+        initAudio();
+        playJingle();
+        setTip("先选塔，再点地图上的虚线圈布防；准备好就点右下角开战");
+        addToast("香肠保卫战开始！先摆 2—3 座塔");
+        syncUI(true);
+      }
+
+      function prepareWave(index) {
+        const queue = [];
+        let time = .35;
+        WAVE_SPECS[index].forEach(([type, count, gap], groupIndex) => {
+          const groupStart = groupIndex === 0 ? 0 : time * .24;
+          for (let i = 0; i < count; i++) {
+            queue.push({ type, time: groupStart + i * gap + groupIndex * 1.25 });
+          }
+          time = groupStart + count * gap;
+        });
+        queue.sort((a, b) => a.time - b.time);
+        return queue;
+      }
+
+      function startWave() {
+        if (!state.started || state.inWave || state.gameOver || state.victory) return;
+        if (state.wave >= 12) return;
+        state.wave++;
+        state.inWave = true;
+        state.waveElapsed = 0;
+        state.spawnQueue = prepareWave(state.wave - 1);
+        state.spawnIndex = 0;
+        state.totalSpawned = 0;
+        state.totalWaveEnemies = state.spawnQueue.length;
+        state.selectedType = null;
+        syncTowerSelectionStyles();
+        updateEnemyIntel();
+        playTone(230, .12, "sawtooth", .05, 90);
+        if ([6, 12].includes(state.wave)) {
+          showBanner(state.wave === 6 ? "⚠️ 大狗正在大狗叫！⚠️" : "⚠️ 全明星狠人封路！⚠️");
+          playTone(100, .38, "sawtooth", .09, 40);
+        } else {
+          showBanner(`WAVE ${String(state.wave).padStart(2, "0")} · 开饭啦！`, "yellow");
+        }
+        syncUI(true);
+      }
+
+      function getTowerStats(tower) {
+        const base = TOWER_TYPES[tower.type];
+        return {
+          damage: base.damage * (1 + (tower.level - 1) * .52),
+          range: base.range * (1 + (tower.level - 1) * .09),
+          cooldown: base.cooldown * (1 - (tower.level - 1) * .1),
+          splash: (base.splash || 0) * (1 + (tower.level - 1) * .12)
+        };
+      }
+
+      function placeTower(padIndex, type) {
+        const pad = PADS[padIndex];
+        if (!pad || state.gameOver) return;
+        const existing = state.towers.find(t => t.pad === padIndex);
+        if (existing) {
+          selectPlacedTower(existing.id);
+          return;
+        }
+        const spec = TOWER_TYPES[type];
+        if (!spec) return;
+        if (state.gold < spec.cost) {
+          addToast(`金克拉不够！还差 ${spec.cost - state.gold}`);
+          playTone(105, .12, "square", .04);
+          return;
+        }
+        state.gold -= spec.cost;
+        const tower = {
+          id: state.nextTowerId++,
+          pad: padIndex,
+          x: pad.x,
+          y: pad.y,
+          type,
+          name: spec.name,
+          level: 1,
+          cooldown: .18 + Math.random() * .2,
+          recoil: 0,
+          angle: -Math.PI / 2,
+          totalDamage: 0,
+          totalKills: 0,
+          placedAt: performance.now()
+        };
+        state.towers.push(tower);
+        state.selectedType = null;
+        state.selectedTowerId = tower.id;
+        addBurst(pad.x, pad.y, spec.color, 16, 80, "star");
+        floatText(pad.x, pad.y - 36, `${spec.name} 到位！`, spec.color, 15);
+        playTone(560, .07, "square", .05, 220);
+        syncTowerSelectionStyles();
+        updateSelection();
+        setTip(`${tower.name} Lv.1 已就位 · 点击右下角开战`);
+        syncUI(true);
+      }
+
+      function upgradeSelected() {
+        const tower = state.towers.find(t => t.id === state.selectedTowerId);
+        if (!tower) return;
+        if (tower.level >= 3) {
+          addToast("已经满级，离谱程度到顶了");
+          return;
+        }
+        const cost = upgradeCost(tower);
+        if (state.gold < cost) {
+          addToast(`升到 Lv.${tower.level + 1} 还差 ${cost - state.gold} 金克拉`);
+          playTone(105, .11, "square", .04);
+          return;
+        }
+        state.gold -= cost;
+        tower.level++;
+        state.shake = Math.max(state.shake, 5);
+        addBurst(tower.x, tower.y, COLORS.yellow, 24, 110, "star");
+        floatText(tower.x, tower.y - 45, `升级 Lv.${tower.level}!`, COLORS.yellow, 17);
+        playTone(700, .12, "square", .06, 280);
+        updateSelection();
+        syncUI(true);
+      }
+
+      function upgradeCost(tower) {
+        const base = TOWER_TYPES[tower.type].cost;
+        return Math.round(base * (.72 + tower.level * .28));
+      }
+
+      function sellSelected() {
+        const index = state.towers.findIndex(t => t.id === state.selectedTowerId);
+        if (index < 0) return;
+        const tower = state.towers[index];
+        const refund = sellValue(tower);
+        state.gold += refund;
+        state.towers.splice(index, 1);
+        state.selectedTowerId = null;
+        floatText(tower.x, tower.y - 32, `回收 +${refund}`, COLORS.yellow, 15);
+        addBurst(tower.x, tower.y, "#ddd", 11, 50);
+        playTone(250, .09, "triangle", .04, 120);
+        syncTowerSelectionStyles();
+        updateSelection();
+        syncUI(true);
+      }
+
+      function sellValue(tower) {
+        return Math.round(TOWER_TYPES[tower.type].cost * .55 + upgradeCost(tower) * Math.max(0, tower.level - 1) * .42);
+      }
+
+      function updateEnemyIntel() {
+        const active = new Set();
+        if (state.wave > 0 && state.wave <= WAVE_SPECS.length) {
+          state.spawnQueue.forEach(item => active.add(item.type));
+        }
+        document.querySelectorAll(".enemy-chip").forEach(el => {
+          el.classList.toggle("active", active.has(el.dataset.type));
+        });
+      }
+
+      function updateSelection() {
+        const tower = state.towers.find(t => t.id === state.selectedTowerId);
+        if (!tower) {
+          ui.selectionTag.textContent = state.selectedType ? "建造模式" : "未选择";
+          const spec = state.selectedType ? TOWER_TYPES[state.selectedType] : null;
+          ui.selectionCard.innerHTML = spec
+            ? `<div class="selected-name"><img class="selection-thumb" src="${ASSETS[spec.asset]}" alt="${spec.name}" style="object-fit:${spec.fit}"> ${spec.name}<small>待建造</small></div>
+               <div class="stat-list">
+                 <span>伤害 <b>${spec.damage}</b></span><span>射程 <b>${Math.round(spec.range)}</b></span>
+                 <span>弹道 <b>${spec.weapon}</b></span><span>造价 <b>✦${spec.cost}</b></span>
+               </div>
+               <div class="empty-selection" style="height:auto;padding:4px;font-size:10px">${spec.desc}</div>`
+            : `<div class="empty-selection">点击地图上的防御塔<br>查看升级与回收信息</div>`;
+          return;
+        }
+        const base = TOWER_TYPES[tower.type];
+        const stats = getTowerStats(tower);
+        const max = tower.level >= 3;
+        const cost = upgradeCost(tower);
+        ui.selectionTag.textContent = `Lv.${tower.level}`;
+        ui.selectionCard.innerHTML = `
+          <div class="selected-name"><img class="selection-thumb" src="${ASSETS[base.asset]}" alt="${base.name}" style="object-fit:${base.fit}"> ${base.name}<small>${base.weapon}</small></div>
+          <div class="stat-list">
+            <span>伤害 <b>${Math.round(stats.damage)}</b></span>
+            <span>射程 <b>${Math.round(stats.range)}</b></span>
+            <span>攻速 <b>${(1 / stats.cooldown).toFixed(2)}/s</b></span>
+            <span>总击杀 <b>${tower.totalKills}</b></span>
+          </div>
+          <div class="selection-actions">
+            <button class="mini-btn" id="upgradeSelected" ${max || state.gold < cost ? "disabled" : ""}>
+              ${max ? "已经满级" : `升级 Lv.${tower.level + 1} · ✦${cost}`}
+            </button>
+            <button class="mini-btn danger" id="sellSelected">回收 +${sellValue(tower)}</button>
+          </div>
+        `;
+        $("upgradeSelected")?.addEventListener("click", upgradeSelected);
+        $("sellSelected")?.addEventListener("click", sellSelected);
+      }
+
+      function findTarget(tower, range) {
+        let best = null;
+        let bestScore = -Infinity;
+        for (const enemy of state.enemies) {
+          if (enemy.dead) continue;
+          const d = Math.hypot(enemy.x - tower.x, enemy.y - tower.y);
+          if (d > range + enemy.radius) continue;
+          let score = enemy.distance;
+          if (tower.type === "k98") score = enemy.hp + enemy.boss * 1000;
+          if (tower.type === "thanos") {
+            const crowd = state.enemies.filter(other => !other.dead && Math.hypot(other.x - enemy.x, other.y - enemy.y) < 70).length;
+            score = crowd * 100 + enemy.distance + (enemy.boss ? 700 : 0);
+          }
+          if (score > bestScore) {
+            bestScore = score;
+            best = enemy;
+          }
+        }
+        return best;
+      }
+
+      function fireTower(tower, target) {
+        const base = TOWER_TYPES[tower.type];
+        const stats = getTowerStats(tower);
+        tower.cooldown = stats.cooldown;
+        tower.recoil = 1;
+        const angle = Math.atan2(target.y - tower.y, target.x - tower.x);
+        tower.angle = angle;
+        const muzzle = 18;
+        const sx = tower.x + Math.cos(angle) * muzzle;
+        const sy = tower.y - 13 + Math.sin(angle) * muzzle;
+        if (base.bullet === "sword") {
+          state.slashes.push({
+            x: target.x, y: target.y, angle, life: .28, maxLife: .28,
+            range: stats.range + 14, color: base.color
+          });
+          const victims = state.enemies.filter(e => !e.dead && Math.hypot(e.x - target.x, e.y - target.y) < (base.splash || 50));
+          victims.forEach((e, i) => damageEnemy(e, stats.damage * (i === 0 ? 1 : .68), tower, false));
+          addBurst(target.x, target.y, "#baffd0", 13, 95, "slash");
+          playTone(185, .1, "sawtooth", .045, 290);
+          return;
+        }
+        state.projectiles.push({
+          x: sx,
+          y: sy,
+          target,
+          targetX: target.x,
+          targetY: target.y,
+          speed: base.bullet === "sniper" ? 880 : base.bullet === "basketball" ? 320 : base.bullet === "snap" ? 300 : 390,
+          damage: stats.damage,
+          splash: stats.splash,
+          type: base.bullet,
+          color: base.color,
+          ownerId: tower.id,
+          life: 2.2,
+          angle,
+          spin: 0,
+          bounces: base.bounce || 0,
+          hitIds: [],
+          pierce: !!base.pierce,
+          trail: []
+        });
+        if (base.bullet === "snap") {
+          addBurst(sx, sy, "#ca8cff", 14, 80, "star");
+          playTone(155, .18, "triangle", .055, 420);
+        } else if (base.bullet === "sniper") {
+          playTone(900, .035, "square", .035, 120);
+        } else if (base.bullet === "basketball") {
+          playTone(300, .035, "triangle", .025, 170);
+        } else {
+          playTone(430 + Math.random() * 80, .03, "square", .018, 80);
+        }
+      }
+
+      function damageEnemy(enemy, rawDamage, tower, pierce = false) {
+        if (enemy.dead) return;
+        let damage = Math.max(1, rawDamage - (pierce ? 0 : enemy.armor));
+        enemy.hp -= damage;
+        enemy.hitFlash = .12;
+        if (tower) tower.totalDamage = (tower.totalDamage || 0) + damage;
+        addFloater(enemy.x + (Math.random() - .5) * 18, enemy.y - enemy.radius - 8, `${Math.round(damage)}`, damage >= 60 ? "#fff36c" : "#ffffff", damage >= 60 ? 16 : 11);
+        addBurst(enemy.x, enemy.y, damage >= 60 ? "#fff36c" : "#ffdcc8", damage >= 60 ? 9 : 4, 60);
+        if (enemy.hp <= 0) killEnemy(enemy, tower);
+      }
+
+      function killEnemy(enemy, tower) {
+        enemy.dead = true;
+        state.gold += enemy.reward;
+        state.kills++;
+        if (tower) tower.totalKills = (tower.totalKills || 0) + 1;
+        floatText(enemy.x, enemy.y - 25, `+${Math.round(enemy.reward)} ✦`, COLORS.yellow, enemy.boss ? 22 : 13);
+        addBurst(enemy.x, enemy.y, ENEMY_TYPES[enemy.type].color, enemy.boss ? 35 : 12, enemy.boss ? 160 : 80, "star");
+        if (Math.random() < .16) addBurst(enemy.x, enemy.y, "#ffffff", 6, 70, "text");
+        if (enemy.boss) {
+          state.shake = 12;
+          addToast(`${ENEMY_TYPES[enemy.type].name} 被当场拿下！`);
+          playTone(240, .28, "sawtooth", .07, 90);
+        }
+        syncUI(true);
+      }
+
+      function hitBase(enemy) {
+        enemy.dead = true;
+        state.lives = Math.max(0, state.lives - enemy.damage);
+        state.baseFlash = .65;
+        state.shake = 10;
+        floatText(925, 350, `-${enemy.damage} ❤`, "#ff453d", 20);
+        addBurst(925, 390, "#ff6b58", 16, 90);
+        playTone(80, .24, "sawtooth", .08, 45);
+        addToast(`${ENEMY_TYPES[enemy.type].name} 抢走了一截香肠！`);
+        syncUI(true);
+        if (state.lives <= 0) endGame(false);
+      }
+
+      function addBurst(x, y, color, count = 12, speed = 90, kind = "dot") {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const v = speed * (.35 + Math.random() * .8);
+          state.particles.push({
+            x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v,
+            size: 2 + Math.random() * 5, color, life: .35 + Math.random() * .45,
+            maxLife: .8, kind, rotation: Math.random() * 6, spin: (Math.random() - .5) * 9
+          });
+        }
+      }
+
+      function addFloater(x, y, text, color, size = 12) {
+        state.floaters.push({ x, y, text, color, size, life: .85, maxLife: .85, vy: -45 });
+      }
+
+      function floatText(x, y, text, color, size = 14) {
+        state.floaters.push({ x, y, text, color, size, life: 1.15, maxLife: 1.15, vy: -28 });
+      }
+
+      function syncUI(force = false) {
+        ui.lives.textContent = state.lives;
+        ui.gold.textContent = Math.floor(state.gold);
+        ui.wave.textContent = `${state.wave} / 12`;
+        ui.kills.textContent = state.kills;
+        ui.waveTag.textContent = String(state.wave).padStart(2, "0");
+        ui.waveTag.parentElement.style.background = state.inWave ? "rgba(255,224,102,.96)" : "rgba(255,246,215,.94)";
+        if (state.inWave) {
+          ui.waveBtn.disabled = true;
+          ui.waveBtn.innerHTML = `第 ${state.wave} 波进行中<small>${state.totalSpawned} / ${state.totalWaveEnemies} 已出动</small>`;
+        } else if (state.wave >= 12) {
+          ui.waveBtn.disabled = true;
+          ui.waveBtn.innerHTML = `全部波次完成<small>香肠安然无恙</small>`;
+        } else {
+          ui.waveBtn.disabled = !state.started || state.gameOver;
+          const next = state.wave + 1;
+          ui.waveBtn.innerHTML = `开始第 ${next} 波<small>${state.wave === 0 ? "建议先放 2—3 座塔" : "Boss？笑话，照样打"}</small>`;
+        }
+        ui.skillBtn.disabled = state.skillCharges <= 0 || state.gameOver;
+        ui.skillBtn.querySelector("small").textContent = state.skillCharges > 0
+          ? "全场减速 6 秒 · 再撒 60 金克拉"
+          : "本局已用完 · 下次手快点";
+        syncTowerSelectionStyles();
+      }
+
+      function useSkill() {
+        if (!state.started || state.skillCharges <= 0 || state.gameOver) return;
+        state.skillCharges--;
+        state.gold += 60;
+        state.skillFlash = 1.2;
+        state.shake = 8;
+        state.enemies.forEach(e => {
+          e.slow = Math.max(e.slow, 6);
+          e.slowAmount = .42;
+          addBurst(e.x, e.y, COLORS.yellow, 8, 90, "star");
+        });
+        for (let i = 0; i < 60; i++) {
+          state.particles.push({
+            x: Math.random() * W, y: -20 - Math.random() * 120,
+            vx: (Math.random() - .5) * 35, vy: 100 + Math.random() * 150,
+            size: 3 + Math.random() * 6, color: Math.random() < .5 ? COLORS.yellow : "#fff7b5",
+            life: 2.2, maxLife: 2.2, kind: i % 4 === 0 ? "gold" : "star", rotation: Math.random() * 6, spin: 4
+          });
+        }
+        showBanner("✨ 金克拉管够！全场减速！✨", "yellow");
+        addToast("金克拉风暴！敌人集体慢动作，再进账 60");
+        playTone(520, .28, "triangle", .07, 760);
+        setTimeout(() => playTone(780, .22, "triangle", .06, 1080), 100);
+        syncUI(true);
+      }
+
+      function togglePause() {
+        if (!state.started || state.gameOver) return;
+        state.paused = !state.paused;
+        ui.pauseBtn.textContent = state.paused ? "▶" : "Ⅱ";
+        addToast(state.paused ? "暂停：敌人也先喘口气" : "继续：接着打！");
+      }
+
+      function toggleSpeed() {
+        state.speed = state.speed === 1 ? 2 : 1;
+        ui.speedBtn.textContent = `${state.speed}×`;
+        addToast(state.speed === 2 ? "二倍速，鬼畜也加倍" : "恢复一倍速");
+      }
+
+      function endGame(victory) {
+        if (state.gameOver || state.victory) return;
+        state.gameOver = !victory;
+        state.victory = victory;
+        state.inWave = false;
+        state.selectedType = null;
+        ui.endKicker.textContent = victory ? "香肠保卫成功" : "香肠防线失守";
+        ui.endTitle.textContent = victory ? "王中王，守住了！" : "香肠被抢光了…";
+        ui.endText.innerHTML = victory
+          ? `12 波全员到齐，全部被你的离谱塔阵按了回去。<br>击败 <b>${state.kills}</b> 名狠人，香肠剩余 <b>${state.lives}</b> 点生命。`
+          : `基地被偷到最后一口。<br>本局到达第 <b>${state.wave}</b> 波，拿下 <b>${state.kills}</b> 名狠人。`;
+        ui.endOverlay.classList.remove("hidden");
+        showBanner(victory ? "🏆 王中王守住了！" : "💔 香肠没了！", victory ? "yellow" : "red");
+        playVictorySound(victory);
+      }
+
+      function update(dt) {
+        effectClock += dt;
+        if (!state.started || state.paused || state.gameOver || state.victory) {
+          updateEffects(dt);
+          return;
+        }
+
+        state.waveElapsed += dt;
+
+        if (state.inWave) {
+          while (state.spawnIndex < state.spawnQueue.length && state.spawnQueue[state.spawnIndex].time <= state.waveElapsed) {
+            const item = state.spawnQueue[state.spawnIndex++];
+            const enemy = makeEnemy(item.type, state.wave - 1);
+            state.enemies.push(enemy);
+            state.totalSpawned++;
+            if (enemy.boss) {
+              showBanner(`⚠️ ${ENEMY_TYPES[enemy.type].name} 来真的了！⚠️`);
+              state.shake = 7;
+            }
+          }
+        }
+
+        for (const enemy of state.enemies) {
+          if (enemy.dead) continue;
+          enemy.phase += dt * (enemy.boss ? 3 : 5);
+          enemy.hitFlash = Math.max(0, enemy.hitFlash - dt);
+          if (enemy.slow > 0) {
+            enemy.slow -= dt;
+            enemy.slowAmount = enemy.slow > 0 ? .42 : 1;
+          } else {
+            enemy.slowAmount = 1;
+          }
+          enemy.distance += enemy.speed * enemy.slowAmount * dt;
+          const p = pathAt(enemy.distance);
+          enemy.x = p.x;
+          enemy.y = p.y;
+          enemy.angle = p.angle;
+          if (enemy.distance >= totalPathLength - 6) hitBase(enemy);
+        }
+
+        for (const tower of state.towers) {
+          const stats = getTowerStats(tower);
+          tower.cooldown -= dt;
+          tower.recoil = Math.max(0, tower.recoil - dt * 6);
+          const target = findTarget(tower, stats.range);
+          if (target) {
+            const angle = Math.atan2(target.y - tower.y, target.x - tower.x);
+            tower.angle += Math.atan2(Math.sin(angle - tower.angle), Math.cos(angle - tower.angle)) * Math.min(1, dt * 12);
+            if (tower.cooldown <= 0) fireTower(tower, target);
+          }
+        }
+
+        for (const p of state.projectiles) {
+          const target = state.enemies.find(e => e.id === p.target?.id && !e.dead);
+          if (target) {
+            p.targetX = target.x;
+            p.targetY = target.y;
+          }
+          const dx = p.targetX - p.x;
+          const dy = p.targetY - p.y;
+          const dist = Math.hypot(dx, dy);
+          p.angle = Math.atan2(dy, dx);
+          p.spin += dt * 12;
+          p.trail.push({ x: p.x, y: p.y, life: .18 });
+          if (p.trail.length > 5) p.trail.shift();
+          if (dist < p.speed * dt + 8) {
+            p.life = 0;
+            if (target) {
+              if (p.splash) {
+                const victims = state.enemies.filter(e => !e.dead && Math.hypot(e.x - p.targetX, e.y - p.targetY) < p.splash);
+                victims.forEach(e => damageEnemy(e, p.damage, state.towers.find(t => t.id === p.ownerId), p.pierce));
+                addBurst(p.targetX, p.targetY, p.type === "snap" ? "#d8a8ff" : "#d9ffd2", 22, 130, "star");
+                state.shake = Math.max(state.shake, p.type === "snap" ? 7 : 2);
+                if (p.type === "snap" && Math.random() < .28) {
+                  floatText(p.targetX, p.targetY - 38, "我，就是天命", "#e3bdff", 15);
+                }
+              } else {
+                damageEnemy(target, p.damage, state.towers.find(t => t.id === p.ownerId), p.pierce);
+                if (p.bounces > 0) {
+                  const next = state.enemies
+                    .filter(e => !e.dead && e.id !== target.id && !p.hitIds.includes(e.id) && Math.hypot(e.x - target.x, e.y - target.y) < 100)
+                    .sort((a, b) => b.distance - a.distance)[0];
+                  if (next) {
+                    p.hitIds.push(target.id);
+                    p.bounces--;
+                    p.target = next;
+                    p.targetX = next.x;
+                    p.targetY = next.y;
+                    p.x = target.x;
+                    p.y = target.y;
+                    p.life = 1;
+                    addBurst(target.x, target.y, "#ff9d33", 6, 55);
+                  }
+                }
+              }
+            }
+          } else {
+            p.x += dx / dist * p.speed * dt;
+            p.y += dy / dist * p.speed * dt;
+            p.life -= dt;
+          }
+        }
+
+        state.projectiles = state.projectiles.filter(p => p.life > 0);
+        updateEffects(dt);
+
+        if (state.inWave && state.spawnIndex >= state.spawnQueue.length && !state.enemies.some(e => !e.dead)) {
+          state.inWave = false;
+          const bonus = 42 + state.wave * 7;
+          state.gold += bonus;
+          state.betweenWaveGrace = 1;
+          addToast(`第 ${state.wave} 波清空！奖励 ${bonus} 金克拉`);
+          floatText(500, 400, `WAVE CLEAR  +${bonus} ✦`, "#fff36c", 26);
+          playTone(620, .1, "square", .055, 190);
+          setTimeout(() => playTone(820, .16, "square", .05, 190), 90);
+          if (state.wave >= 12 && state.lives > 0) {
+            setTimeout(() => endGame(true), 700);
+          } else {
+            showBanner(`第 ${state.wave} 波守住了！`, "yellow");
+          }
+          syncUI(true);
+        }
+
+        state.enemies = state.enemies.filter(e => !e.dead);
+        state.shake = Math.max(0, state.shake - dt * 24);
+        state.baseFlash = Math.max(0, state.baseFlash - dt);
+        state.skillFlash = Math.max(0, state.skillFlash - dt);
+      }
+
+      function updateEffects(dt) {
+        for (const p of state.particles) {
+          p.life -= dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 85 * dt;
+          p.rotation += p.spin * dt;
+          p.vx *= .985;
+        }
+        for (const f of state.floaters) {
+          f.life -= dt;
+          f.y += f.vy * dt;
+          f.vy *= .96;
+        }
+        for (const s of state.slashes) s.life -= dt;
+        state.particles = state.particles.filter(p => p.life > 0);
+        state.floaters = state.floaters.filter(f => f.life > 0);
+        state.slashes = state.slashes.filter(s => s.life > 0);
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, W, H);
+        ctx.save();
+        if (state.shake > .1) {
+          ctx.translate((Math.random() - .5) * state.shake, (Math.random() - .5) * state.shake);
+        }
+        drawBackground();
+        drawRoad();
+        drawPads();
+        drawBase();
+        drawTowers();
+        drawEnemies();
+        drawProjectiles();
+        drawEffects();
+        if (state.skillFlash > 0) {
+          ctx.fillStyle = `rgba(255,244,121,${state.skillFlash * .26})`;
+          ctx.fillRect(0, 0, W, H);
+        }
+        drawVignette();
+        ctx.restore();
+      }
+
+      function drawBackground() {
+        const g = ctx.createLinearGradient(0, 0, W, H);
+        g.addColorStop(0, "#9ce36f");
+        g.addColorStop(.52, "#79d25c");
+        g.addColorStop(1, "#5dc656");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.globalAlpha = .16;
+        ctx.strokeStyle = "#fff9a4";
+        ctx.lineWidth = 2;
+        for (let x = -H; x < W + H; x += 48) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x + H, H);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+
+        for (const f of FLOWERS) {
+          const sway = Math.sin(effectClock * 1.3 + f.x * .03) * 2;
+          ctx.fillStyle = f.c;
+          ctx.beginPath();
+          ctx.arc(f.x + sway, f.y, f.s, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "rgba(235,194,28,.65)";
+          ctx.beginPath();
+          ctx.arc(f.x + sway, f.y, f.s * .35, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        drawSticker(52, 570, -9, "香肠种地\n禁止偷吃", "#ffdf4f");
+        drawSticker(720, 52, 7, "此处禁止\n哈基米", "#ffab5c");
+        drawSticker(780, 550, -6, "金克拉\n管够", "#fff4b0");
+      }
+
+      function drawSticker(x, y, angle, text, color) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle * Math.PI / 180);
+        ctx.fillStyle = "rgba(32,20,15,.18)";
+        roundRect(ctx, -37, -22, 78, 48, 6);
+        ctx.fill();
+        ctx.fillStyle = color;
+        ctx.strokeStyle = COLORS.ink;
+        ctx.lineWidth = 2;
+        roundRect(ctx, -40, -25, 78, 48, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = COLORS.ink;
+        ctx.font = "900 10px 'Microsoft YaHei', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        text.split("\n").forEach((line, i) => ctx.fillText(line, -1, -42 + i * 15 + 30));
+        ctx.restore();
+      }
+
+      function roadPath() {
+        ctx.beginPath();
+        ctx.moveTo(PATH[0].x, PATH[0].y);
+        for (let i = 1; i < PATH.length; i++) {
+          const prev = PATH[i - 1];
+          const curr = PATH[i];
+          const midX = (prev.x + curr.x) / 2;
+          const midY = (prev.y + curr.y) / 2;
+          if (Math.abs(curr.x - prev.x) < 1) {
+            ctx.quadraticCurveTo(prev.x, midY, curr.x, curr.y);
+          } else {
+            ctx.quadraticCurveTo(midX, prev.y, curr.x, curr.y);
+          }
+        }
+      }
+
+      function drawRoad() {
+        ctx.save();
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        roadPath();
+        ctx.strokeStyle = "rgba(53,38,23,.22)";
+        ctx.lineWidth = 108;
+        ctx.stroke();
+        roadPath();
+        ctx.strokeStyle = "#73452d";
+        ctx.lineWidth = 96;
+        ctx.stroke();
+        roadPath();
+        ctx.strokeStyle = "#dfad66";
+        ctx.lineWidth = 82;
+        ctx.stroke();
+        roadPath();
+        ctx.strokeStyle = "#ffd98f";
+        ctx.lineWidth = 70;
+        ctx.stroke();
+
+        roadPath();
+        ctx.strokeStyle = "rgba(255,250,188,.65)";
+        ctx.lineWidth = 3;
+        ctx.setLineDash([4, 24]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        for (let d = 65; d < totalPathLength - 50; d += 96) {
+          const p = pathAt(d);
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.angle);
+          ctx.fillStyle = "rgba(210,80,36,.45)";
+          ctx.beginPath();
+          ctx.moveTo(0, -6);
+          ctx.lineTo(10, 0);
+          ctx.lineTo(0, 6);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(18, 120);
+        ctx.fillStyle = COLORS.ink;
+        ctx.beginPath();
+        ctx.arc(0, 0, 52, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#7536c8";
+        ctx.beginPath();
+        ctx.arc(0, 0, 42, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#bd7fff";
+        for (let i = 0; i < 8; i++) {
+          const a = i / 8 * Math.PI * 2 + effectClock * .4;
+          ctx.beginPath();
+          ctx.arc(Math.cos(a) * 25, Math.sin(a) * 25, 8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = "#fff";
+        ctx.font = "900 11px 'Microsoft YaHei', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("狠人入口", 0, 4);
+        ctx.restore();
+      }
+
+      function drawPads() {
+        PADS.forEach((pad, index) => {
+          const tower = state.towers.find(t => t.pad === index);
+          if (tower) return;
+          const hover = index === state.hoverPad;
+          const available = !!state.selectedType && state.started;
+          const canAfford = available && state.gold >= TOWER_TYPES[state.selectedType].cost;
+          const pulse = .5 + Math.sin(effectClock * 3 + index) * .5;
+          ctx.save();
+          ctx.translate(pad.x, pad.y);
+          ctx.fillStyle = "rgba(29,72,32,.24)";
+          ctx.beginPath();
+          ctx.ellipse(0, 8, 29, 15, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = available ? (canAfford ? `rgba(255,225,79,${.62 + pulse * .25})` : "rgba(255,255,255,.5)") : "rgba(245,241,187,.88)";
+          ctx.strokeStyle = available ? (canAfford ? COLORS.ink : "#ff6e5c") : "rgba(32,20,15,.65)";
+          ctx.lineWidth = hover ? 4 : 3;
+          ctx.setLineDash(available ? [6, 5] : [4, 6]);
+          ctx.beginPath();
+          ctx.arc(0, 0, hover ? 29 : 26, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = available ? COLORS.ink : "rgba(32,20,15,.55)";
+          ctx.font = `900 ${hover ? 18 : 16}px 'Trebuchet MS', sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("+", 0, 1);
+          ctx.restore();
+        });
+      }
+
+      function drawPhotoCard(assetKey, x, y, width, height, radius = 8, fit = "cover", lift = 3) {
+        const image = artCache[assetKey];
+        ctx.save();
+        ctx.fillStyle = "rgba(32,20,15,.28)";
+        roundRect(ctx, x + lift, y + lift, width, height, radius);
+        ctx.fill();
+        ctx.fillStyle = "#fffdf0";
+        roundRect(ctx, x, y, width, height, radius);
+        ctx.fill();
+        ctx.save();
+        roundRect(ctx, x, y, width, height, radius);
+        ctx.clip();
+        if (image?.complete && image.naturalWidth) {
+          const ir = image.naturalWidth / image.naturalHeight;
+          const br = width / height;
+          if (fit === "contain") {
+            ctx.fillStyle = "#e9dfc8";
+            ctx.fillRect(x, y, width, height);
+            let dw = width;
+            let dh = height;
+            if (ir > br) dh = width / ir;
+            else dw = height * ir;
+            ctx.drawImage(image, x + (width - dw) / 2, y + (height - dh) / 2, dw, dh);
+          } else if (ir > br) {
+            const sw = image.naturalHeight * br;
+            ctx.drawImage(image, (image.naturalWidth - sw) / 2, 0, sw, image.naturalHeight, x, y, width, height);
+          } else {
+            const sh = image.naturalWidth / br;
+            ctx.drawImage(image, 0, (image.naturalHeight - sh) / 2, image.naturalWidth, sh, x, y, width, height);
+          }
+        } else {
+          ctx.fillStyle = "#f5e5bc";
+          ctx.fillRect(x, y, width, height);
+          ctx.fillStyle = COLORS.ink;
+          ctx.font = "900 9px 'Microsoft YaHei', sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("图片加载中", x + width / 2, y + height / 2);
+        }
+        const sheen = ctx.createLinearGradient(x, y, x + width, y + height);
+        sheen.addColorStop(0, "rgba(255,255,255,.18)");
+        sheen.addColorStop(.46, "rgba(255,255,255,0)");
+        sheen.addColorStop(1, "rgba(32,20,15,.08)");
+        ctx.fillStyle = sheen;
+        ctx.fillRect(x, y, width, height);
+        ctx.restore();
+        ctx.strokeStyle = COLORS.ink;
+        ctx.lineWidth = 2.5;
+        roundRect(ctx, x, y, width, height, radius);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawBase() {
+        const x = 930;
+        const y = 320;
+        const flash = state.baseFlash > 0 && Math.floor(state.baseFlash * 15) % 2 === 0;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.fillStyle = "rgba(32,20,15,.22)";
+        ctx.beginPath();
+        ctx.ellipse(0, 108, 100, 31, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#efcf8b";
+        ctx.strokeStyle = COLORS.ink;
+        ctx.lineWidth = 4;
+        roundRect(ctx, -94, 30, 188, 78, 14);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#c89252";
+        for (let i = -2; i <= 2; i++) {
+          roundRect(ctx, i * 34 - 14, 14, 28, 30, 5);
+          ctx.fill();
+          ctx.stroke();
+        }
+        for (let i = -2; i <= 2; i++) {
+          roundRect(ctx, i * 34 - 14, 92, 28, 28, 5);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        const bob = Math.sin(effectClock * 2.2) * 3;
+        ctx.translate(0, bob);
+        drawSausagePhoto(flash);
+
+        ctx.fillStyle = "rgba(32,20,15,.78)";
+        roundRect(ctx, -46, 77, 92, 24, 7);
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.font = "900 12px 'Microsoft YaHei', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("王中王本肠", 0, 90);
+        ctx.restore();
+      }
+
+      function drawSausagePhoto(flash) {
+        ctx.save();
+        if (flash) ctx.globalAlpha = .62;
+        ctx.rotate(Math.sin(effectClock * 1.8) * .025);
+        drawPhotoCard("sausage", -40, -54, 80, 121, 11, "contain", 4);
+        ctx.restore();
+      }
+
+      function drawSausageMascot(flash) {
+        ctx.save();
+        ctx.rotate(-.12);
+        ctx.fillStyle = "rgba(32,20,15,.35)";
+        roundRect(ctx, -20, -12, 61, 84, 26);
+        ctx.fill();
+        ctx.fillStyle = flash ? "#fff9bd" : "#ff7b55";
+        ctx.strokeStyle = COLORS.ink;
+        ctx.lineWidth = 4;
+        roundRect(ctx, -27, -20, 61, 84, 26);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#ffad7d";
+        roundRect(ctx, -16, -12, 13, 60, 6);
+        ctx.fill();
+        ctx.strokeStyle = "#cb3c2e";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(1, -17);
+        ctx.lineTo(6, -5);
+        ctx.moveTo(-7, 3);
+        ctx.lineTo(-2, 15);
+        ctx.stroke();
+        ctx.fillStyle = "#fff";
+        ctx.beginPath();
+        ctx.arc(-9, -1, 8, 0, Math.PI * 2);
+        ctx.arc(12, -1, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = COLORS.ink;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.fillStyle = COLORS.ink;
+        ctx.beginPath();
+        ctx.arc(-6, 0, 3, 0, Math.PI * 2);
+        ctx.arc(9, 0, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = COLORS.ink;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(1, 10, 8, .1, Math.PI - .1);
+        ctx.stroke();
+        ctx.fillStyle = "#ffd738";
+        ctx.strokeStyle = COLORS.ink;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-17, -17);
+        ctx.lineTo(-12, -34);
+        ctx.lineTo(-2, -23);
+        ctx.lineTo(7, -39);
+        ctx.lineTo(14, -20);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawTowers() {
+        for (const tower of state.towers) drawTower(tower);
+      }
+
+      function drawTower(tower) {
+        if (state.selectedTowerId === tower.id) {
+          const stats = getTowerStats(tower);
+          ctx.save();
+          ctx.strokeStyle = "rgba(255,255,255,.78)";
+          ctx.lineWidth = 2;
+          ctx.setLineDash([6, 7]);
+          ctx.beginPath();
+          ctx.arc(tower.x, tower.y, stats.range, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = "rgba(255,255,255,.06)";
+          ctx.fill();
+          ctx.restore();
+        }
+        const base = TOWER_TYPES[tower.type];
+        const spec = tower;
+        ctx.save();
+        ctx.translate(tower.x, tower.y);
+        ctx.fillStyle = "rgba(32,20,15,.23)";
+        ctx.beginPath();
+        ctx.ellipse(0, 20, 32, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#f0d18a";
+        ctx.strokeStyle = COLORS.ink;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 7, 28, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#6aa357";
+        ctx.beginPath();
+        ctx.arc(0, 5, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.translate(0, -4);
+        ctx.rotate(tower.recoil * -.04);
+        drawTowerPhoto(tower, base);
+
+        if (tower.level > 1) {
+          for (let i = 1; i < tower.level; i++) {
+            ctx.fillStyle = COLORS.yellow;
+            ctx.strokeStyle = COLORS.ink;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            const a = -Math.PI / 2 + (i - 1.5) * .75;
+            ctx.arc(Math.cos(a) * 21, Math.sin(a) * 15 - 3, 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawTowerPhoto(tower, base) {
+        ctx.save();
+        ctx.translate(0, -22);
+        ctx.rotate(Math.sin(effectClock * 1.8 + tower.id) * .025 - .04);
+        drawPhotoCard(base.asset, -24, -24, 48, 48, 10, base.fit, 3);
+        ctx.restore();
+
+        if (tower.type === "k98") {
+          ctx.save();
+          ctx.rotate(tower.angle);
+          ctx.strokeStyle = COLORS.ink;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(9, 8);
+          ctx.lineTo(48, 8);
+          ctx.stroke();
+          ctx.strokeStyle = "#b28750";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(9, 8);
+          ctx.lineTo(48, 8);
+          ctx.stroke();
+          ctx.restore();
+        }
+        if (tower.type === "thanos") {
+          ctx.save();
+          ctx.rotate(effectClock * .8);
+          ctx.strokeStyle = `rgba(220,172,255,${.5 + Math.sin(effectClock * 4) * .25})`;
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 5]);
+          ctx.beginPath();
+          ctx.arc(0, -15, 31, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.save();
+        ctx.fillStyle = "rgba(32,20,15,.9)";
+        roundRect(ctx, -25, 5, 50, 15, 5);
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.font = "900 8px 'Microsoft YaHei', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(base.name, 0, 12.5);
+        ctx.restore();
+      }
+
+      function drawCrown(x, y) {
+        ctx.fillStyle = COLORS.yellow;
+        ctx.strokeStyle = COLORS.ink;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x - 12, y + 2);
+        ctx.lineTo(x - 10, y - 10);
+        ctx.lineTo(x - 3, y - 4);
+        ctx.lineTo(x + 2, y - 13);
+        ctx.lineTo(x + 7, y - 4);
+        ctx.lineTo(x + 14, y - 10);
+        ctx.lineTo(x + 12, y + 3);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      function drawKang(base) {
+        ctx.save();
+        ctx.translate(0, -20);
+        ctx.fillStyle = base.color;
+        ctx.strokeStyle = COLORS.ink;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(0, 2, 22, 23, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#fff";
+        ctx.beginPath();
+        ctx.arc(-8, -3, 8, 0, Math.PI * 2);
+        ctx.arc(8, -3, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = COLORS.ink;
+        ctx.beginPath();
+        ctx.arc(-6, -2, 3, 0, Math.PI * 2);
+        ctx.arc(6, -2, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ff7a5c";
+        ctx.beginPath();
+        ctx.arc(0, 11, 6, 0, Math.PI);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = COLORS.red;
+        ctx.fillRect(-17, 18, 34, 7);
+        ctx.strokeRect(-17, 18, 34, 7);
+        ctx.fillStyle = "#fff";
+        ctx.font = "900 7px 'Microsoft YaHei', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("酱味大鸡", 0, 23.5);
+        drawCrown(0, -31);
+        ctx.restore();
+      }
+
+      function drawK98(tower, base) {
+        ctx.save();
+        ctx.rotate(tower.angle);
+        ctx.strokeStyle = COLORS.ink;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(-10, 2);
+        ctx.lineTo(45, 2);
+        ctx.stroke();
+        ctx.strokeStyle = "#8b673e";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(0, 2);
+        ctx.lineTo(47, 2);
+        ctx.stroke();
+        ctx.fillStyle = "#38352e";
+        ctx.fillRect(35, -1, 14, 5);
+        ctx.restore();
+        ctx.save();
+        ctx.translate(-5, -17);
+        ctx.fillStyle = base.color;
+        ctx.strokeStyle = COLORS.ink;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#6b704b";
+        ctx.beginPath();
+        ctx.arc(-3, -6, 10, Math.PI, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = COLORS.ink;
+        ctx.beginPath();
+        ctx.arc(4, 1, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(4, 1, 6, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawKun(tower, base) {
+        ctx.save();
+        ctx.translate(0, -20);
+        ctx.fillStyle = "#ff8f47";
+        ctx.strokeStyle = COLORS.ink;
+        ctx.lineWidth = 3;
+        roundRect(ctx, -18, -2, 36, 25, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#ead2ba";
+        ctx.beginPath();
+        ctx.arc(0, -9, 15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#2b222f";
+        ctx.beginPath();
+        ctx.arc(-3, -18, 15, Math.PI, Math.PI * 2);
+        ctx.lineTo(10, -12);
+        ctx.lineTo(5, -20);
+        ctx.lineTo(18, -16);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = COLORS.ink;
+        ctx.beginPath();
+        ctx.arc(-5, -7, 2, 0, Math.PI * 2);
+        ctx.arc(5, -7, 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.save();
+        ctx.translate(23, -25 + Math.sin(effectClock * 5) * 3);
+        ctx.rotate(tower.angle);
+        ctx.fillStyle = "#d76824";
+        ctx.strokeStyle = COLORS.ink;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-9, 0);
+        ctx.lineTo(9, 0);
+        ctx.moveTo(0, -9);
+        ctx.lineTo(0, 9);
+        ctx.stroke();
+        ctx.restore();
+        ctx.restore();
+      }
+
+      function drawBattalion(tower, base) {
+        ctx.save();
+        ctx.rotate(tower.angle);
+        ctx.fillStyle = "#526451";
+        ctx.strokeStyle = COLORS.ink;
+        ctx.lineWidth = 3;
+        roundRect(ctx, 2, -8, 38, 13, 5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#2f3e31";
+        ctx.beginPath();
+        ctx.arc(40, -1.5, 7, -Math.PI / 2, Math.PI / 2);
+        ctx.stroke();
+        ctx.restore();
+        ctx.save();
+        ctx.translate(-9, -15);
+        ctx.fillStyle = "#c99d65";
+        ctx.strokeStyle = COLORS.ink;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#6d8060";
+        ctx.beginPath();
+        ctx.arc(-1, -9, 18, Math.PI, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = COLORS.ink;
+        ctx.beginPath();
+        ctx.arc(-4, 0, 2.5, 0, Math.PI * 2);
+        ctx.arc(5, 0, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#443227";
+        ctx.fillRect(-7, 5, 16, 3);
+        ctx.restore();
+      }
+
+      function drawYunlong(tower, base) {
+        ctx.save();
+        ctx.translate(-3, -19);
+        ctx.fillStyle = "#6b8f52";
+        ctx.strokeStyle = COLORS.ink;
+        ctx.lineWidth = 3;
+        roundRect(ctx, -18, -4, 37, 27, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#d0a77e";
+        ctx.beginPath();
+        ctx.arc(0, -11, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#465440";
+        ctx.beginPath();
+        ctx.arc(-1, -18, 16, Math.PI, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = COLORS.ink;
+        ctx.beginPath();
+        ctx.arc(-5, -9, 2, 0, Math.PI * 2);
+        ctx.arc(5, -9, 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#70472d";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-6, -3);
+        ctx.lineTo(6, -3);
+        ctx.stroke();
+        ctx.restore();
+        ctx.save();
+        ctx.rotate(tower.angle + Math.sin(effectClock * 2) * .08);
+        ctx.strokeStyle = COLORS.ink;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(8, -10);
+        ctx.lineTo(46, -10);
+        ctx.stroke();
+        ctx.strokeStyle = "#e8f8ff";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(12, -10);
+        ctx.lineTo(47, -10);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawEnemies() {
+        const sorted = [...state.enemies].sort((a, b) => a.y - b.y);
+        for (const e of sorted) drawEnemy(e);
+      }
+
+      function drawEnemy(e) {
+        const spec = ENEMY_TYPES[e.type];
+        const bounce = Math.sin(e.phase) * (e.boss ? 2 : 3);
+        const scale = e.radius / 20;
+        ctx.save();
+        ctx.translate(e.x, e.y + bounce);
+        ctx.fillStyle = "rgba(32,20,15,.23)";
+        ctx.beginPath();
+        ctx.ellipse(0, e.radius * .72, e.radius * .82, e.radius * .35, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.scale(scale, scale);
+        if (e.hitFlash > 0) {
+          ctx.globalAlpha = .55 + Math.sin(performance.now() * .08) * .35;
+          ctx.filter = "brightness(2)";
+        }
+        if (e.slow > 0) {
+          ctx.strokeStyle = "rgba(255,251,115,.85)";
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.arc(0, 0, 25, effectClock * 2, effectClock * 2 + Math.PI * 1.5);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        drawEnemyPhoto(e, spec);
+        ctx.filter = "none";
+        ctx.globalAlpha = 1;
+        if (e.boss) {
+          drawCrown(0, -47);
+          ctx.fillStyle = "#ff3f35";
+          ctx.strokeStyle = COLORS.ink;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(21, -21, 10, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = "#fff";
+          ctx.font = "900 9px Impact, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("BOSS", 21, -21);
+        }
+        ctx.restore();
+
+        drawEnemyLabel(e);
+      }
+
+      function drawEnemyPhoto(e, spec) {
+        ctx.save();
+        ctx.rotate(Math.sin(e.phase) * .035);
+        drawPhotoCard(spec.asset, -24, -28, 48, 48, 9, spec.fit, 3);
+        ctx.restore();
+        if (e.boss) {
+          ctx.save();
+          ctx.fillStyle = "#fff";
+          ctx.strokeStyle = COLORS.ink;
+          ctx.lineWidth = 2;
+          roundRect(ctx, 12, -36, 31, 18, 7);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = COLORS.ink;
+          ctx.font = "900 8px 'Microsoft YaHei', sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(spec.phrase.slice(0, 4), 27, -26.5);
+          ctx.restore();
+        }
+      }
+
+      function drawEnemyLabel(e) {
+        const width = e.boss ? 74 : 54;
+        const x = e.x - width / 2;
+        const y = e.y - e.radius - (e.boss ? 26 : 19);
+        ctx.save();
+        ctx.fillStyle = "rgba(32,20,15,.9)";
+        roundRect(ctx, x, y, width, 11, 4);
+        ctx.fill();
+        const ratio = Math.max(0, e.hp / e.maxHp);
+        ctx.fillStyle = ratio > .5 ? "#79df55" : ratio > .25 ? "#ffc93e" : "#ff4d3d";
+        roundRect(ctx, x + 2, y + 2, (width - 4) * ratio, 7, 3);
+        ctx.fill();
+        ctx.fillStyle = COLORS.ink;
+        ctx.font = "900 9px 'Microsoft YaHei', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+        ctx.fillStyle = "#fff";
+        ctx.strokeStyle = COLORS.ink;
+        ctx.lineWidth = 3;
+        ctx.strokeText(ENEMY_TYPES[e.type].name, e.x, y - 2);
+        ctx.fillText(ENEMY_TYPES[e.type].name, e.x, y - 2);
+        ctx.restore();
+      }
+
+      function drawDog(e) {
+        ctx.save();
+        ctx.fillStyle = "#8c633f";
+        ctx.strokeStyle = COLORS.ink;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-13, -14);
+        ctx.lineTo(-22, -31);
+        ctx.lineTo(-4, -22);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(13, -14);
+        ctx.lineTo(22, -31);
+        ctx.lineTo(4, -22);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#d99b5e";
+        ctx.beginPath();
+        ctx.ellipse(0, -3, 19, 18, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#f3d4a7";
+        ctx.beginPath();
+        ctx.ellipse(0, 7, 13, 11, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        eyes(-7, -8, 8, -8);
+        ctx.fillStyle = COLORS.ink;
+        ctx.beginPath();
+        ctx.ellipse(0, 4, 5, 3.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#883f30";
+        ctx.beginPath();
+        ctx.moveTo(0, 7);
+        ctx.lineTo(0, 12);
+        ctx.moveTo(0, 12);
+        ctx.quadraticCurveTo(-6, 17, -9, 11);
+        ctx.moveTo(0, 12);
+        ctx.quadraticCurveTo(7, 17, 10, 10);
+        ctx.stroke();
+        if (e.boss) {
+          ctx.fillStyle = "#fff";
+          ctx.strokeStyle = COLORS.ink;
+          ctx.lineWidth = 2;
+          roundRect(ctx, 12, -36, 30, 18, 7);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = COLORS.ink;
+          ctx.font = "900 9px 'Microsoft YaHei', sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("汪！", 27, -24);
+        }
+        ctx.restore();
+      }
+
+      function eyes(x1, y1, x2, y2) {
+        ctx.fillStyle = "#fff";
+        ctx.strokeStyle = COLORS.ink;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(x1, y1, 4, 0, Math.PI * 2);
+        ctx.arc(x2, y2, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = COLORS.ink;
+        ctx.beginPath();
+        ctx.arc(x1 + 1, y1, 1.8, 0, Math.PI * 2);
+        ctx.arc(x2 + 1, y2, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawHajimi(e) {
+        ctx.save();
+        ctx.fillStyle = "#f4b76f";
+        ctx.strokeStyle = COLORS.ink;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-16, -10);
+        ctx.lineTo(-15, -28);
+        ctx.lineTo(-2, -18);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(14, -10);
+        ctx.lineTo(16, -28);
+        ctx.lineTo(1, -18);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#ffd59a";
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 19, 19, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = "#b7723d";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-15, -10);
+        ctx.lineTo(-8, -5);
+        ctx.moveTo(15, -10);
+        ctx.lineTo(8, -5);
+        ctx.stroke();
+        eyes(-7, -4, 7, -4);
+        ctx.fillStyle = "#f58b9b";
+        ctx.beginPath();
+        ctx.arc(-11, 7, 4, 0, Math.PI * 2);
+        ctx.arc(11, 7, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = COLORS.ink;
+        ctx.beginPath();
+        ctx.moveTo(-3, 6);
+        ctx.lineTo(0, 9);
+        ctx.lineTo(3, 6);
+        ctx.fill();
+        ctx.strokeStyle = COLORS.ink;
+        ctx.lineWidth = 1.7;
+        ctx.beginPath();
+        ctx.arc(0, 10, 6, .2, Math.PI - .2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawBagayalu(e) {
+        ctx.save();
+        ctx.strokeStyle = "#6d4829";
+        ctx.lineWidth = 3;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(-10, -14);
+        ctx.lineTo(-18, -31);
+        ctx.lineTo(-26, -28);
+        ctx.moveTo(-18, -31);
+        ctx.lineTo(-20, -42);
+        ctx.moveTo(10, -14);
+        ctx.lineTo(18, -31);
+        ctx.lineTo(26, -28);
+        ctx.moveTo(18, -31);
+        ctx.lineTo(21, -42);
+        ctx.stroke();
+        ctx.fillStyle = "#f0c64e";
+        ctx.strokeStyle = COLORS.ink;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 20, 19, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#83522b";
+        ctx.beginPath();
+        ctx.ellipse(0, 9, 12, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        eyes(-8, -6, 8, -6);
+        ctx.strokeStyle = COLORS.ink;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-5, 2);
+        ctx.lineTo(5, 2);
+        ctx.moveTo(-6, 12);
+        ctx.quadraticCurveTo(0, 16, 6, 12);
+        ctx.stroke();
+        ctx.fillStyle = "#fff";
+        ctx.strokeStyle = COLORS.ink;
+        ctx.lineWidth = 2;
+        ctx.save();
+        ctx.rotate(-.1);
+        roundRect(ctx, -27, -4, 18, 27, 5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = COLORS.red;
+        ctx.font = "900 8px 'Microsoft YaHei', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("八嘎", -18, 13);
+        ctx.restore();
+        ctx.restore();
+      }
+
+      function drawShield(e) {
+        ctx.save();
+        ctx.fillStyle = "#3c4d5d";
+        ctx.strokeStyle = COLORS.ink;
+        ctx.lineWidth = 2.5;
+        roundRect(ctx, -15, -13, 30, 35, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#b9c9cf";
+        ctx.beginPath();
+        ctx.arc(0, -14, 13, Math.PI, Math.PI * 2);
+        ctx.lineTo(13, -5);
+        ctx.lineTo(-13, -5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = COLORS.ink;
+        ctx.fillRect(-11, -7, 22, 5);
+        ctx.fillStyle = "#8193a0";
+        ctx.beginPath();
+        ctx.ellipse(-15, 5, 12, 19, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#c84b38";
+        ctx.beginPath();
+        ctx.arc(-15, 3, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#d9e2e4";
+        ctx.beginPath();
+        ctx.moveTo(18, -18);
+        ctx.lineTo(32, -8);
+        ctx.lineTo(25, 11);
+        ctx.lineTo(16, 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#754d32";
+        ctx.fillRect(17, 7, 4, 14);
+        ctx.strokeRect(17, 7, 4, 14);
+        ctx.restore();
+      }
+
+      function drawBananaCat(e) {
+        ctx.save();
+        ctx.rotate(-.15);
+        ctx.fillStyle = "#ffd842";
+        ctx.strokeStyle = COLORS.ink;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-18, -16);
+        ctx.bezierCurveTo(-28, 6, -12, 29, 10, 25);
+        ctx.bezierCurveTo(25, 22, 26, 2, 17, -18);
+        ctx.bezierCurveTo(5, -24, -7, -23, -18, -16);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#754726";
+        ctx.beginPath();
+        ctx.arc(16, 22, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffe98d";
+        ctx.beginPath();
+        ctx.moveTo(-13, -15);
+        ctx.lineTo(-13, -28);
+        ctx.lineTo(-3, -20);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(11, -15);
+        ctx.lineTo(14, -27);
+        ctx.lineTo(21, -17);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        eyes(-6, -4, 7, -4);
+        ctx.fillStyle = COLORS.ink;
+        ctx.beginPath();
+        ctx.moveTo(-3, 6);
+        ctx.lineTo(0, 9);
+        ctx.lineTo(3, 6);
+        ctx.fill();
+        ctx.strokeStyle = COLORS.ink;
+        ctx.lineWidth = 1.7;
+        ctx.beginPath();
+        ctx.moveTo(-3, 10);
+        ctx.quadraticCurveTo(0, 14, 4, 10);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawHuaqiang(e) {
+        ctx.save();
+        ctx.fillStyle = "#26394d";
+        ctx.strokeStyle = COLORS.ink;
+        ctx.lineWidth = 2.5;
+        roundRect(ctx, -16, -3, 31, 28, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#d5a27a";
+        ctx.beginPath();
+        ctx.ellipse(0, -13, 13, 15, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#202020";
+        ctx.beginPath();
+        ctx.arc(-1, -18, 14, Math.PI, Math.PI * 2);
+        ctx.lineTo(9, -12);
+        ctx.lineTo(16, -21);
+        ctx.lineTo(7, -26);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#181818";
+        roundRect(ctx, -12, -13, 24, 7, 3);
+        ctx.fill();
+        ctx.strokeStyle = "#e8f5ff";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(-8, -12, 6, 5);
+        ctx.strokeRect(2, -12, 6, 5);
+        ctx.fillStyle = "#3a9b55";
+        ctx.strokeStyle = COLORS.ink;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(18, 7, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = "#20733c";
+        ctx.beginPath();
+        ctx.moveTo(8, 3);
+        ctx.lineTo(28, 11);
+        ctx.moveTo(10, 12);
+        ctx.lineTo(25, 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawJiahao(e) {
+        ctx.save();
+        ctx.fillStyle = "#8d58de";
+        ctx.strokeStyle = COLORS.ink;
+        ctx.lineWidth = 2.5;
+        roundRect(ctx, -17, -2, 34, 28, 7);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#f1c6a3";
+        ctx.beginPath();
+        ctx.ellipse(0, -12, 14, 16, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#5e2ea9";
+        ctx.beginPath();
+        ctx.moveTo(-16, -17);
+        ctx.lineTo(-22, -32);
+        ctx.lineTo(-7, -26);
+        ctx.lineTo(0, -38);
+        ctx.lineTo(8, -26);
+        ctx.lineTo(23, -33);
+        ctx.lineTo(15, -15);
+        ctx.lineTo(4, -22);
+        ctx.lineTo(-4, -17);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#16131a";
+        roundRect(ctx, -12, -13, 24, 7, 3);
+        ctx.fill();
+        ctx.strokeStyle = "#aefaff";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(-8, -12, 6, 5);
+        ctx.strokeRect(2, -12, 6, 5);
+        ctx.fillStyle = "#f9d948";
+        ctx.beginPath();
+        ctx.arc(0, 9, 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = COLORS.ink;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(-4, 5);
+        ctx.lineTo(4, 5);
+        ctx.moveTo(0, 3);
+        ctx.lineTo(0, 10);
+        ctx.stroke();
+        ctx.fillStyle = "#d4d9e9";
+        ctx.strokeStyle = COLORS.ink;
+        ctx.lineWidth = 2;
+        roundRect(ctx, 15, 7, 8, 18, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawProjectiles() {
+        for (const p of state.projectiles) {
+          ctx.save();
+          if (p.trail.length) {
+            ctx.strokeStyle = p.type === "sniper" ? "rgba(255,255,255,.75)" : withAlpha(p.color, .35);
+            ctx.lineWidth = p.type === "sniper" ? 2 : 4;
+            ctx.beginPath();
+            p.trail.forEach((t, i) => i ? ctx.lineTo(t.x, t.y) : ctx.moveTo(t.x, t.y));
+            ctx.lineTo(p.x, p.y);
+            ctx.stroke();
+          }
+          ctx.translate(p.x, p.y);
+          if (p.type === "text") {
+            ctx.rotate(p.angle);
+            ctx.fillStyle = COLORS.ink;
+            roundRect(ctx, -15, -8, 30, 16, 5);
+            ctx.fill();
+            ctx.strokeStyle = COLORS.yellow;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.fillStyle = "#fff";
+            ctx.font = "900 8px 'Microsoft YaHei', sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("酱味", 0, 1);
+          } else if (p.type === "sniper") {
+            ctx.rotate(p.angle);
+            ctx.fillStyle = "#fffbd4";
+            ctx.beginPath();
+            ctx.moveTo(10, 0);
+            ctx.lineTo(-3, -3);
+            ctx.lineTo(-8, 0);
+            ctx.lineTo(-3, 3);
+            ctx.closePath();
+            ctx.fill();
+          } else if (p.type === "basketball") {
+            ctx.rotate(p.spin);
+            ctx.fillStyle = "#e66d26";
+            ctx.strokeStyle = COLORS.ink;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(0, 0, 7, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(-7, 0);
+            ctx.lineTo(7, 0);
+            ctx.moveTo(0, -7);
+            ctx.lineTo(0, 7);
+            ctx.stroke();
+          } else if (p.type === "cannon") {
+            ctx.rotate(p.angle);
+            ctx.fillStyle = "#4a4b43";
+            ctx.strokeStyle = COLORS.ink;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 9, 5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = "#ff9a43";
+            ctx.beginPath();
+            ctx.arc(-9, 0, 4 + Math.random() * 2, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (p.type === "snap") {
+            ctx.rotate(p.spin * .45);
+            ctx.fillStyle = "#9d63e6";
+            ctx.strokeStyle = "#ffe27d";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, 0, 8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.strokeStyle = "#fff4b0";
+            ctx.lineWidth = 1.2;
+            for (let i = 0; i < 6; i++) {
+              const a = i * Math.PI / 3;
+              ctx.beginPath();
+              ctx.moveTo(Math.cos(a) * 2, Math.sin(a) * 2);
+              ctx.lineTo(Math.cos(a) * 11, Math.sin(a) * 11);
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
+        }
+      }
+
+      function drawEffects() {
+        for (const s of state.slashes) {
+          const t = 1 - s.life / s.maxLife;
+          ctx.save();
+          ctx.translate(s.x, s.y);
+          ctx.rotate(s.angle);
+          ctx.globalAlpha = Math.sin(t * Math.PI);
+          ctx.strokeStyle = "#dbffce";
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.arc(0, 0, s.range * (.85 + t * .1), -1.2, 1.2);
+          ctx.stroke();
+          ctx.strokeStyle = COLORS.ink;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, s.range * (.85 + t * .1), -1.2, 1.2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        for (const p of state.particles) {
+          const a = Math.max(0, p.life / p.maxLife);
+          ctx.save();
+          ctx.globalAlpha = a;
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rotation);
+          ctx.fillStyle = p.color;
+          if (p.kind === "gold" && artCache.gold?.complete) {
+            ctx.drawImage(artCache.gold, -p.size * 2.4, -p.size * 1.8, p.size * 4.8, p.size * 3.6);
+          } else if (p.kind === "star") {
+            drawStar(0, 0, p.size * 1.6, p.size * .7, 5);
+            ctx.fill();
+          } else if (p.kind === "slash") {
+            ctx.fillRect(-p.size * 1.2, -1.5, p.size * 2.4, 3);
+          } else {
+            ctx.beginPath();
+            ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        for (const f of state.floaters) {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, f.life / .3);
+          ctx.font = `1000 ${f.size}px 'Microsoft YaHei', sans-serif`;
+          ctx.textAlign = "center";
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = COLORS.ink;
+          ctx.strokeText(f.text, f.x, f.y);
+          ctx.fillStyle = f.color;
+          ctx.fillText(f.text, f.x, f.y);
+          ctx.restore();
+        }
+      }
+
+      function drawStar(x, y, outer, inner, points) {
+        ctx.beginPath();
+        for (let i = 0; i < points * 2; i++) {
+          const r = i % 2 === 0 ? outer : inner;
+          const a = -Math.PI / 2 + i * Math.PI / points;
+          const px = x + Math.cos(a) * r;
+          const py = y + Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+      }
+
+      function drawVignette() {
+        const g = ctx.createRadialGradient(W / 2, H / 2, H * .3, W / 2, H / 2, H * .8);
+        g.addColorStop(0, "rgba(0,0,0,0)");
+        g.addColorStop(1, "rgba(30,14,7,.15)");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      function frame(now) {
+        const rawDt = Math.min(.05, Math.max(0, (now - lastTime) / 1000));
+        lastTime = now;
+        const dt = rawDt * state.speed;
+        if (!state.paused) update(dt);
+        else updateEffects(rawDt);
+        draw();
+        uiClock += rawDt;
+        if (uiClock > .2) {
+          uiClock = 0;
+          if (state.started && state.inWave) syncUI();
+        }
+        requestAnimationFrame(frame);
+      }
+
+      function canvasPoint(event) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: (event.clientX - rect.left) / rect.width * W,
+          y: (event.clientY - rect.top) / rect.height * H
+        };
+      }
+
+      canvas.addEventListener("pointermove", (event) => {
+        const p = canvasPoint(event);
+        let nearest = -1;
+        let best = 35;
+        PADS.forEach((pad, i) => {
+          if (state.towers.some(t => t.pad === i)) return;
+          const d = Math.hypot(p.x - pad.x, p.y - pad.y);
+          if (d < best) {
+            best = d;
+            nearest = i;
+          }
+        });
+        state.hoverPad = nearest;
+        canvas.style.cursor = state.selectedType && nearest >= 0 ? "pointer" : "crosshair";
+      });
+
+      canvas.addEventListener("pointerleave", () => {
+        state.hoverPad = -1;
+      });
+
+      canvas.addEventListener("pointerdown", (event) => {
+        if (!state.started || state.gameOver) return;
+        const p = canvasPoint(event);
+        const clickedTower = [...state.towers].reverse().find(t => Math.hypot(t.x - p.x, t.y - p.y) < 33);
+        if (clickedTower) {
+          selectPlacedTower(clickedTower.id);
+          return;
+        }
+        let nearest = -1;
+        let best = 38;
+        PADS.forEach((pad, i) => {
+          const d = Math.hypot(p.x - pad.x, p.y - pad.y);
+          if (d < best) {
+            best = d;
+            nearest = i;
+          }
+        });
+        if (nearest >= 0) {
+          const existing = state.towers.find(t => t.pad === nearest);
+          if (existing) selectPlacedTower(existing.id);
+          else if (state.selectedType) placeTower(nearest, state.selectedType);
+          else addToast("先从左边的塔栏选一座防御塔");
+        } else {
+          state.selectedTowerId = null;
+          updateSelection();
+          syncTowerSelectionStyles();
+        }
+      });
+
+      ui.startBtn.addEventListener("click", startGame);
+      ui.restartBtn.addEventListener("click", resetGame);
+      ui.waveBtn.addEventListener("click", startWave);
+      ui.skillBtn.addEventListener("click", useSkill);
+      ui.pauseBtn.addEventListener("click", togglePause);
+      ui.speedBtn.addEventListener("click", toggleSpeed);
+      ui.soundBtn.addEventListener("click", () => {
+        state.soundOn = !state.soundOn;
+        ui.soundBtn.textContent = state.soundOn ? "🔊" : "🔇";
+        if (state.soundOn) playTone(540, .08, "triangle", .05);
+      });
+
+      window.addEventListener("keydown", (event) => {
+        if (event.target.tagName === "BUTTON") return;
+        if (event.code === "Space") {
+          event.preventDefault();
+          togglePause();
+        }
+        if (event.key.toLowerCase() === "n") startWave();
+        if (event.key.toLowerCase() === "f") useSkill();
+        const index = Number(event.key) - 1;
+        const keys = Object.keys(TOWER_TYPES);
+        if (index >= 0 && index < keys.length) selectTowerType(keys[index]);
+        if (event.key === "Escape") {
+          state.selectedType = null;
+          state.selectedTowerId = null;
+          syncTowerSelectionStyles();
+          updateSelection();
+          setTip("选一座塔 → 点亮起来的圆圈布防 → 点击开战");
+        }
+      });
+
+      function initAudio() {
+        if (!audioContext) {
+          try {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+          } catch (_) { /* Web Audio is optional. */ }
+        }
+        if (audioContext?.state === "suspended") audioContext.resume();
+      }
+
+      function playTone(freq, duration, type = "sine", volume = .03, endFreq = null) {
+        if (!state.soundOn) return;
+        initAudio();
+        if (!audioContext) return;
+        const now = audioContext.currentTime;
+        const osc = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+        gain.gain.setValueAtTime(volume, now);
+        gain.gain.exponentialRampToValueAtTime(.0001, now + duration);
+        osc.connect(gain).connect(audioContext.destination);
+        osc.start(now);
+        osc.stop(now + duration + .02);
+      }
+
+      function playJingle() {
+        [392, 523, 659, 784].forEach((f, i) => {
+          setTimeout(() => playTone(f, .12, "square", .035, f * 1.04), i * 95);
+        });
+      }
+
+      function playVictorySound(win) {
+        const notes = win ? [523, 659, 784, 1046, 1318] : [330, 247, 196, 131];
+        notes.forEach((f, i) => setTimeout(() => playTone(f, .18, win ? "square" : "sawtooth", .05, f * (win ? 1.06 : .8)), i * 130));
+      }
+
+      buildTowerCards();
+      buildEnemyGrid();
+      syncUI(true);
+      updateSelection();
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>

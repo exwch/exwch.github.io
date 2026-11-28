@@ -13,6 +13,7 @@
 | 怒鸟战术 · Angry Tactics | `angry-tactics/` | 卡牌回合 + 愤怒的小鸟弹射物理：出牌、拖拽瞄准、松手发射，飞行中点一下触发小鸟技能 |
 | 植物大战僵尸：肉鸽版 · PVZ Roguelike | `pvz-gacha/` | 每轮坚守 35 秒，轮间三选一构筑卡组；战斗卡进入背包，支持三合一升级、机枪献祭与金模仿者复制 |
 | 恶魔轮盘 · Demon Roulette | `demon-roulette/` | 经典俄罗斯转盘赌枪：轮流扣扳机、空包打自己保留回合；每回合可加弹或卸弹，限次重摇轮盘窥探枪口那一格 |
+| 保卫王中王 · Abstract Tower Defense | `wzw-defense/` | 八路梗敌人围攻王中王香肠，五座抽象防御塔、十二波攻防、Boss 波与金克拉风暴 |
 
 ## 本地运行
 
@@ -30,7 +31,7 @@ python -m http.server 8000
 
 ```
 exwch.github.io/
-├─ index.html              合集首页（五张游戏卡片）
+├─ index.html              合集首页（六张游戏卡片）
 ├─ mario/                  双人冒险（马里奥）
 │  ├─ index.html
 │  ├─ styles.css
@@ -48,8 +49,12 @@ exwch.github.io/
 │  ├─ index.html
 │  ├─ styles.css / game.js
 │  └─ assets/
-└─ demon-roulette/
-   └─ index.html           单文件游戏（轮盘 + 恶魔 AI + 双人同屏）
+├─ demon-roulette/
+│  └─ index.html           单文件游戏（轮盘 + 恶魔 AI + 双人同屏）
+└─ wzw-defense/            保卫王中王（梗角色塔防）
+   ├─ index.html
+   ├─ preview.png
+   └─ assets/
 ```
 
 ## 新增一个游戏
